@@ -19,6 +19,11 @@
 						size="is-24"
 					></b-icon>
 				</template>
+				<b-dropdown-item aria-role="menuitem" @click="showWidgetStore">
+					<b-icon icon="apps-outline" pack="casa" size="is-small" />
+					{{ $t('Browse Widgets') }}
+				</b-dropdown-item>
+				<hr class="dropdown-divider">
 				<b-dropdown-item aria-role="menuitem" @click="showInstall(0, 'custom')">
 					{{ $t('Custom Install APP') }}
 				</b-dropdown-item>
@@ -41,6 +46,19 @@
 		>
 			<!-- App Icon Card Start -->
 			<template v-if="!isLoading">
+				<!-- Dashboard Widgets -->
+				<div
+					v-for="widget in dashboardWidgets"
+					:key="'widget-' + widget.id"
+					class="handle"
+				>
+					<dashboard-widget-card
+						:widget="widget"
+						@remove="removeDashboardWidget"
+					/>
+				</div>
+
+				<!-- App Cards -->
 				<div v-for="item in appList" :id="'app-' + item.name" :key="'app-' + item.name" class="handle">
 					<app-card
 						:item="item"
@@ -98,6 +116,8 @@ import AppCardSkeleton from './AppCardSkeleton.vue'
 import AppPanel from './AppPanel.vue'
 import ExternalLinkPanel from '@/components/Apps/ExternalLinkPanel'
 import AppSectionTitleTip from './AppSectionTitleTip.vue'
+import DashboardWidgetCard from './DashboardWidgetCard.vue'
+import WidgetStorePanel from './WidgetStorePanel.vue'
 import draggable from 'vuedraggable'
 import xor from 'lodash/xor'
 import concat from 'lodash/concat'
@@ -154,11 +174,14 @@ export default {
 			retryCount: 0,
 			appListErrorMessage: '',
 			skCount: 0,
-			ListRefreshTimer: null
+			ListRefreshTimer: null,
+			dashboardWidgets: []
 		}
 	},
 	components: {
 		AppCard,
+		DashboardWidgetCard,
+		WidgetStorePanel,
 		draggable,
 		AppSectionTitleTip,
 		AppCardSkeleton
@@ -186,6 +209,7 @@ export default {
 	},
 	created () {
 		this.getList()
+		this.loadDashboardWidgets()
 		this.draggable = this.isMobile() ? '' : '.handle'
 		this.$EventBus.$on(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING, () => {
 			this.showInstall(SYNCTHING_STORE_ID)
@@ -495,6 +519,41 @@ export default {
 					linkName: item.name,
 					linkHost: item.hostname,
 					linkIcon: item.icon
+				}
+			})
+		},
+
+		async loadDashboardWidgets () {
+			try {
+				const res = await this.$api.users.getCustomStorage('dashboard_widgets')
+				this.dashboardWidgets = res.data.data || []
+			} catch (err) {
+				this.dashboardWidgets = []
+			}
+		},
+
+		async removeDashboardWidget (widgetId) {
+			this.dashboardWidgets = this.dashboardWidgets.filter(w => w.id !== widgetId)
+			await this.$api.users.setCustomStorage('dashboard_widgets', this.dashboardWidgets)
+			this.$buefy.toast.open({
+				message: this.$t('Widget removed'),
+				type: 'is-success'
+			})
+		},
+
+		showWidgetStore () {
+			this.$buefy.modal.open({
+				parent: this,
+				component: WidgetStorePanel,
+				hasModalCard: true,
+				customClass: 'widget-store-panel',
+				trapFocus: true,
+				canCancel: ['escape'],
+				animation: 'zoom-in',
+				events: {
+					installed: () => {
+						this.loadDashboardWidgets()
+					}
 				}
 			})
 		},

@@ -1,8 +1,28 @@
 // Root Style
 
-:root {
+:root,
+[data-theme="default"] {
     --swiper-navigation-size: 24px !important;
     --background: $main-background-color;
+
+    /* Default theme — dark frosted glass (original CasaOS look) */
+    --backdrop-bg: rgba(53, 54, 58, 0.4);
+    --backdrop-filter: blur(5px) saturate(180%);
+    --backdrop-shadow: rgb(255 255 255 / 12.5%) 0.5px 1px 1px 0px inset;
+}
+
+/* Dark theme — solid, more opaque, minimal blur */
+[data-theme="dark"] {
+    --backdrop-bg: rgba(18, 18, 20, 0.88);
+    --backdrop-filter: blur(2px) saturate(120%);
+    --backdrop-shadow: none;
+}
+
+/* Light theme — white frosted glass */
+[data-theme="light"] {
+    --backdrop-bg: rgba(255, 255, 255, 0.4);
+    --backdrop-filter: blur(16px) saturate(200%);
+    --backdrop-shadow: rgb(255 255 255 / 50%) 0.5px 1px 1px 0px inset;
 }
 
 * {

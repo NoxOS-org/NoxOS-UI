@@ -99,6 +99,7 @@ export default {
           widgets_switch: true,
           existing_apps_switch: true,
           rss_switch: this.barData.rss_switch,
+          theme: 'default',
         }
         // save
         const saveRes = await this.$api.users.setCustomStorage('system', barData)
@@ -111,6 +112,9 @@ export default {
       this.$store.commit('SET_SEARCH_ENGINE_SWITCH', systemConfig.data.data.search_switch)
       this.$store.commit('SET_RECOMMEND_SWITCH', systemConfig.data.data.recommend_switch)
       this.$store.commit('SET_RSS_SWITCH', systemConfig.data.data.rss_switch)
+      if (systemConfig.data.data.theme) {
+        this.$store.commit('SET_THEME', systemConfig.data.data.theme)
+      }
       this.barData = systemConfig.data.data
       this.isLoading = false
     },
