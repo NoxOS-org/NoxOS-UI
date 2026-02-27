@@ -51,5 +51,8 @@ const state = {
   access_id: 'dsdad',
   casaos_lang: 'zh',
   notImportList: [],
+
+  // Theme
+  theme: localStorage.getItem('theme') || 'default',
 }
 export default state

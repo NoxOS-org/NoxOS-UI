@@ -116,5 +116,11 @@ const mutations = {
     state.notImportList = val
   },
 
+  SET_THEME(state, val) {
+    localStorage.setItem('theme', val)
+    state.theme = val
+    document.body.setAttribute('data-theme', val)
+  },
+
 }
 export default mutations

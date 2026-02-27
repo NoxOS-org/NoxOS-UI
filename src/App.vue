@@ -117,6 +117,9 @@ _____             _____ _____
 	},
 	mounted() {
 		this.setInitLang();
+		// Apply saved theme immediately so there's no flash of unstyled backdrop
+		const savedTheme = localStorage.getItem('theme') || 'default'
+		document.body.setAttribute('data-theme', savedTheme)
 		window.addEventListener('resize', this.onWindowResize);
 		this.onWindowResize();
 		let vh = window.innerHeight * 0.01;

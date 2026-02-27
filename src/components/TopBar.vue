@@ -36,6 +36,7 @@ export default {
         widgets_switch: false, // Not used
         existing_apps_switch: true,
         rss_switch: false,
+        theme: 'default',
       },
       rss_switch: false,
       updateInfo: {
@@ -128,6 +129,13 @@ export default {
           return
         }
         this.$messageBus('dashboardsetting_news', val.toString())
+      },
+      deep: true,
+    },
+    'barData.theme': {
+      handler(val, oldValue) {
+        if (val === oldValue) return
+        this.$store.commit('SET_THEME', val)
       },
       deep: true,
     },
@@ -596,6 +604,26 @@ export default {
             </div>
           </div>
           <!-- Language End -->
+
+          <!-- Theme Start -->
+          <div
+            class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
+          >
+            <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
+              <b-icon class="mr-1 ml-2" icon="sun-outline" pack="casa" size="is-20" />
+              {{ $t("Theme") }}
+            </div>
+            <div>
+              <b-field>
+                <b-select v-model="barData.theme" class="set-select" size="is-small" @input="saveData">
+                  <option value="default">{{ $t("Default") }}</option>
+                  <option value="dark">{{ $t("Dark") }}</option>
+                  <option value="light">{{ $t("Light") }}</option>
+                </b-select>
+              </b-field>
+            </div>
+          </div>
+          <!-- Theme End -->
 
           <!-- WebUI Port Start -->
           <div
