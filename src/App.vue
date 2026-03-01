@@ -4,19 +4,6 @@
 			<!-- Background Layer Start -->
 			<casa-wallpaper :animate="isWelcome?initAni:noneAni"></casa-wallpaper>
 			<!-- Background Layer End -->
-
-			<div class="base-bar is-flex"
-				 style="background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, #000000 100%);">
-				<!-- BrandBar Start -->
-				<brand-bar v-if="!$store.state.isMobile && $router.currentRoute.path === '/'"
-						   v-animate-css="brandAni"></brand-bar>
-				<!-- BrandBar End -->
-				<!-- ContactBar Start -->
-				<contact-bar v-if="!$store.state.isMobile && $router.currentRoute.path === '/'"
-							 v-animate-css="contactAni"></contact-bar>
-				<!-- ContactBar End -->
-			</div>
-
 		</template>
 
 		<!-- Router View Start -->
@@ -27,8 +14,6 @@
 </template>
 
 <script>
-import BrandBar      from './components/BrandBar.vue'
-import ContactBar    from './components/ContactBar.vue'
 import CasaWallpaper from './components/wallpaper/CasaWallpaper.vue'
 import {mixin}       from './mixins/mixin';
 
@@ -65,8 +50,6 @@ const customIconConfig = {
 
 export default {
 	components: {
-		BrandBar,
-		ContactBar,
 		CasaWallpaper
 	},
 	mixins: [mixin],
@@ -81,14 +64,6 @@ export default {
 			initAni: {
 				classes: 'zoomOutIn',
 				duration: 2500
-			},
-			brandAni: {
-				classes: "fadeInLeft",
-				duration: 700
-			},
-			contactAni: {
-				classes: "fadeInRight",
-				duration: 700
 			},
 			"vh": "0px"
 		}
@@ -105,14 +80,6 @@ export default {
 	},
 
 	created() {
-		console.log(`%c
-_____             _____ _____
-|     |___ ___ ___|     |   __|
-|   --| .'|_ -| .'|  |  |__   |
-|_____|__,|___|__,|_____|_____|
--- Made by IceWhale with YOU --
-`, `font-family: monospace`);
-
 		this.$buefy.config.setOptions(customIconConfig)
 	},
 	mounted() {
@@ -142,10 +109,7 @@ _____             _____ _____
 		},
 	},
 	sockets: {
-		connect() {
-			console.log('socket connected');
-		},
-
+		connect() {},
 	},
 }
 </script>
@@ -163,12 +127,6 @@ _____             _____ _____
 
 	&.is-dark-bg {
 		background-color: #000;
-	}
-
-	& .base-bar {
-		position: fixed;
-		bottom: 0;
-		z-index: 10;
 	}
 }
 </style>

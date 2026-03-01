@@ -10,7 +10,9 @@
 -->
 <template>
 	<div>
-		<div id="background" v-animate-css="animate" :style="backgroundStyleObj"></div>
+		<div id="background" v-animate-css="animate" :style="backgroundStyleObj">
+			<div class="background-overlay" :style="overlayStyleObj"></div>
+		</div>
 		<context-menu></context-menu>
 	</div>
 
@@ -37,12 +39,22 @@ export default {
 			backgroundStyleObj: {
 				backgroundImage: localStorage.getItem("wallpaper") ? `url(${this.parseUrl(localStorage.getItem("wallpaper"))})` : `url(${this.$store.state.wallpaperObject.path})`
 			},
+			overlayStyleObj: {
+				backgroundColor: this.$store.state.wallpaperObject.overlayColor || '#000000',
+				opacity: Number.isFinite(Number(this.$store.state.wallpaperObject.overlayOpacity))
+					? Number(this.$store.state.wallpaperObject.overlayOpacity)
+					: 0,
+			},
 		}
 	},
 	watch: {
 		'$store.state.wallpaperObject': {
 			handler(val) {
 				this.backgroundStyleObj.backgroundImage = `url(${this.parseUrl(val.path)})`
+				this.overlayStyleObj.backgroundColor = val.overlayColor || '#000000'
+				this.overlayStyleObj.opacity = Number.isFinite(Number(val.overlayOpacity))
+					? Number(val.overlayOpacity)
+					: 0
 			},
 			deep: true
 		},
@@ -87,5 +99,12 @@ export default {
 	background-position: center center;
 	overflow: hidden;
 	transition: background-image 0.3s ease;
+
+	.background-overlay {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		transition: background-color 0.3s ease, opacity 0.3s ease;
+	}
 }
 </style>

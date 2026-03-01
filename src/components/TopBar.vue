@@ -3,6 +3,7 @@ import AccountPanel from './account/AccountPanel.vue'
 import TerminalPanel from './logsAndTerminal/TerminalPanel.vue'
 import PortPanel from './settings/PortPanel.vue'
 import UpdateModal from './settings/UpdateModal.vue'
+import ControlCenterPanel from './settings/ControlCenterPanel.vue'
 import { mixin } from '@/mixins/mixin'
 import messages from '@/assets/lang'
 
@@ -14,6 +15,7 @@ export default {
   name: 'TopBar',
   components: {
     AccountPanel,
+    ControlCenterPanel,
   },
   mixins: [mixin],
   props: {
@@ -35,7 +37,9 @@ export default {
         shortcuts_switch: false, // Not used
         widgets_switch: false, // Not used
         existing_apps_switch: true,
+        legacy_apps_switch: true,
         rss_switch: false,
+        theme_mode: 'original',
       },
       rss_switch: false,
       updateInfo: {
@@ -63,6 +67,12 @@ export default {
         { url: 'https://www.startpage.com/do/search?cat=web&pl=chrome&query=', name: 'StartPage' },
         { url: 'https://search.brave.com/search?source=web&q=', name: 'Brave' },
       ],
+      themeModes: [
+        { value: 'original', name: 'Original' },
+        { value: 'custom1', name: 'Custom1' },
+        { value: 'custom2', name: 'Custom2' },
+        { value: 'solid-dark', name: 'Solid Dark' },
+      ],
       restart: 'Restart',
       shutdown: 'Shutdown',
       showPower: false,
@@ -74,11 +84,17 @@ export default {
     sidebarIcon() {
       return this.$store.state.sidebarOpen ? 'close-outline' : 'menu-outline'
     },
+    isCustom2Theme() {
+      return this.$store.state.themeMode === 'custom2'
+    },
     sidebarIconLabel() {
       return this.$store.state.sidebarOpen ? 'Hide Sidebar' : 'Show SideBar'
     },
     isRaspberryPi() {
       return this.deviceModel.toLowerCase().includes('raspberry')
+    },
+    currentThemeLabel() {
+      return this.themeModes.find(theme => theme.value === this.barData.theme_mode)?.name || 'Original'
     },
   },
   watch: {
@@ -120,6 +136,15 @@ export default {
       },
       deep: true,
     },
+    'barData.legacy_apps_switch': {
+      handler(val, oldValue) {
+        if (val === oldValue) {
+          return
+        }
+        this.$store.commit('SET_LEGACY_APPS_SWITCH', val)
+      },
+      deep: true,
+    },
     'barData.rss_switch': {
       handler(val, oldValue) {
         this.rss_switch = val
@@ -128,6 +153,15 @@ export default {
           return
         }
         this.$messageBus('dashboardsetting_news', val.toString())
+      },
+      deep: true,
+    },
+    'barData.theme_mode': {
+      handler(val, oldValue) {
+        if (val === oldValue || !val) {
+          return
+        }
+        this.$store.commit('SET_THEME_MODE', val)
       },
       deep: true,
     },
@@ -189,6 +223,22 @@ export default {
     showSideBar() {
       this.$store.commit('TOOGLE_SIDEBAR_STATE')
     },
+    showControlCenter(initialSection = 'settings') {
+      this.$buefy.modal.open({
+        parent: this,
+        component: ControlCenterPanel,
+        hasModalCard: true,
+        customClass: 'custom2-control-center-modal',
+        trapFocus: true,
+        canCancel: ['escape'],
+        scroll: 'keep',
+        animation: 'zoom-in',
+        props: {
+          initBarData: this.barData,
+          initSection: initialSection,
+        },
+      })
+    },
 
     /*************************************************
 		 * PART 1-2  Dashboard Setting - Language
@@ -231,7 +281,7 @@ export default {
         parent: this,
         component: PortPanel,
         hasModalCard: true,
-        customClass: 'account-modal',
+        customClass: this.isCustom2Theme ? 'account-modal custom2-dialog' : 'account-modal',
         trapFocus: true,
         canCancel: ['escape'],
         scroll: 'keep',
@@ -329,6 +379,7 @@ export default {
         parent: this,
         component: UpdateModal,
         hasModalCard: true,
+        customClass: this.isCustom2Theme ? 'custom2-dialog' : '',
         trapFocus: true,
         canCancel: ['escape'],
         scroll: 'keep',
@@ -375,7 +426,7 @@ export default {
         parent: this,
         component: TerminalPanel,
         hasModalCard: true,
-        customClass: 'terminal-modal',
+        customClass: this.isCustom2Theme ? 'terminal-modal custom2-dialog custom2-terminal-modal' : 'terminal-modal',
         trapFocus: true,
         canCancel: [],
         scroll: 'keep',
@@ -456,7 +507,7 @@ export default {
   <div class="navbar top-bar is-flex is-align-items-center _fixed-height">
     <div class="navbar-brand ml-4 _fixed-height">
       <!-- SideBar Button Start -->
-      <div id="sidebar-btn" class="is-flex is-align-items-center navbar-item">
+      <div v-if="!isCustom2Theme" id="sidebar-btn" class="is-flex is-align-items-center navbar-item">
         <b-tooltip
           :active="!$store.state.isMobile"
           :label="sidebarIconLabel"
@@ -472,9 +523,11 @@ export default {
 
       <!-- Account Dropmenu Start -->
       <b-dropdown
+        v-if="!isCustom2Theme"
         animation="fade1"
         aria-role="list"
         class="navbar-item"
+        :class="{ 'custom2-account-dropdown': isCustom2Theme }"
         :close-on-click="true"
         @active-change="getUserInfo"
       >
@@ -500,10 +553,12 @@ export default {
 
       <!-- Settings Dropmenu Start -->
       <b-dropdown
+        v-if="!isCustom2Theme"
         ref="settingsDrop"
         animation="fade1"
         aria-role="list"
         class="navbar-item"
+        :class="{ 'custom2-settings-dropdown': isCustom2Theme }"
         @active-change="onOpen"
       >
         <template #trigger>
@@ -527,9 +582,75 @@ export default {
         </template>
 
         <b-dropdown-item :focusable="false" aria-role="menu-item" class="p-0" custom>
-          <h2 class="_title mb-4 has-text-weight-bold">
-            {{ $t("Settings") }}
-          </h2>
+          <div class="settings-panel" :class="{ 'custom2-panel': isCustom2Theme }">
+            <aside v-if="isCustom2Theme" class="settings-sidebar">
+              <div class="settings-sidebar-card device-card">
+                <div class="device-eyebrow">
+                  {{ $t("Settings") }}
+                </div>
+                <h2 class="device-title">
+                  {{ userInfo.username || 'CasaOS' }}
+                </h2>
+                <div class="device-meta-grid">
+                  <div>
+                    <span class="meta-label">Device</span>
+                    <span class="meta-value">{{ deviceModel || 'CasaOS device' }}</span>
+                  </div>
+                  <div>
+                    <span class="meta-label">Version</span>
+                    <span class="meta-value">v{{ updateInfo.current_version }}</span>
+                  </div>
+                  <div>
+                    <span class="meta-label">Theme</span>
+                    <span class="meta-value">{{ currentThemeLabel }}</span>
+                  </div>
+                  <div>
+                    <span class="meta-label">Port</span>
+                    <span class="meta-value">{{ port }}</span>
+                  </div>
+                </div>
+                <div class="device-actions">
+                  <b-button rounded size="is-small" type="is-dark" @click="showChangeWallpaperModal">
+                    {{ $t("Wallpaper") }}
+                  </b-button>
+                  <b-button rounded size="is-small" type="is-dark" @click="showTerminalPanel">
+                    {{ $t("Terminal & Logs") }}
+                  </b-button>
+                </div>
+              </div>
+
+              <div class="settings-sidebar-card quick-card">
+                <div class="quick-title">
+                  {{ $t("Power") }}
+                </div>
+                <div class="quick-actions">
+                  <div
+                    class="quick-action"
+                    @click="power('Restart')"
+                  >
+                    <b-icon class="mr-1" icon="restart-outline" pack="casa" />
+                    {{ $t(restart) }}
+                  </div>
+                  <div
+                    class="quick-action danger"
+                    @click="power('Shutdown')"
+                  >
+                    <b-icon
+                      class="mr-1"
+                      custom-class="_has-text-attention"
+                      icon="shutdown-outline"
+                      pack="casa"
+                    />
+                    {{ $t(shutdown) }}
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <div class="settings-main">
+              <h2 class="_title mb-4 has-text-weight-bold">
+                {{ $t("Settings") }}
+              </h2>
           <!-- Search Engine Switch Start  -->
           <div
             class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
@@ -597,6 +718,26 @@ export default {
           </div>
           <!-- Language End -->
 
+          <!-- Theme Start -->
+          <div
+            class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
+          >
+            <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
+              <b-icon class="mr-1 ml-2" icon="wallpaper-outline" pack="casa" size="is-20" />
+              {{ $t("Theme") }}
+            </div>
+            <div>
+              <b-field>
+                <b-select v-model="barData.theme_mode" class="set-select" size="is-small" @input="saveData">
+                  <option v-for="theme in themeModes" :key="theme.value" :value="theme.value">
+                    {{ theme.name }}
+                  </option>
+                </b-select>
+              </b-field>
+            </div>
+          </div>
+          <!-- Theme End -->
+
           <!-- WebUI Port Start -->
           <div
             class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
@@ -631,6 +772,28 @@ export default {
             </div>
           </div>
           <!-- Background End -->
+
+          <!-- Legacy Apps Switch Start -->
+          <div
+            v-if="barData.theme_mode === 'custom2'"
+            class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
+          >
+            <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
+              <b-icon class="mr-1 ml-2" icon="application-outline" pack="casa" size="is-20" />
+              {{ $t("Show legacy apps") }}
+            </div>
+            <div>
+              <b-field>
+                <b-switch
+                  v-model="barData.legacy_apps_switch"
+                  class="is-flex-direction-row-reverse mr-0 _small"
+                  type="is-dark"
+                  @input="saveData"
+                />
+              </b-field>
+            </div>
+          </div>
+          <!-- Legacy Apps Switch End -->
 
           <!--  Show other Docker container app(s) Switch Start  -->
           <div
@@ -764,6 +927,7 @@ export default {
           <!-- Update End -->
           <!-- Restart or Shutdown Start -->
           <div
+            v-if="!isCustom2Theme"
             class="is-flex is-align-content-center is-justify-content-center _footer mt-4 pl-3 pr-3 pt-2 pb-2"
           >
             <div
@@ -787,12 +951,18 @@ export default {
             </div>
           </div>
           <!-- Restart or Shutdown End -->
+            </div>
+          </div>
         </b-dropdown-item>
       </b-dropdown>
       <!-- Settings Dropmenu End -->
 
       <!-- Terminal  Start -->
-      <div class="is-flex is-align-items-center ml-3 _fixed-height" @click="showTerminalPanel">
+      <div
+        v-if="!isCustom2Theme"
+        class="is-flex is-align-items-center ml-3 _fixed-height"
+        @click="showTerminalPanel"
+      >
         <b-tooltip
           :active="!$store.state.isMobile"
           :label="$t('Terminal & Logs')"
@@ -807,8 +977,29 @@ export default {
     </div>
 
     <div class="navbar-menu">
-      <div class="navbar-end mr-3">
-        <!-- <b-icon pack="far" icon="comment-alt"></b-icon> -->
+      <div class="navbar-end mr-3" :class="{ 'custom2-navbar-end': isCustom2Theme }">
+        <div
+          v-if="isCustom2Theme"
+          class="navbar-item is-flex is-align-items-center custom2-settings-trigger"
+          @click="showControlCenter('settings')"
+        >
+          <b-tooltip
+            :active="!$store.state.isMobile"
+            :label="$t('Settings')"
+            position="is-left"
+            type="is-dark"
+          >
+            <p role="button">
+              <b-icon
+                :class="{ 'update-icon-dot': updateInfo.need_update }"
+                class="picon"
+                icon="control-outline"
+                pack="casa"
+                size="is-20"
+              />
+            </p>
+          </b-tooltip>
+        </div>
       </div>
     </div>
 
@@ -1043,6 +1234,295 @@ export default {
 		background-color: $danger;
 		right: 0;
 		top: 0;
+	}
+}
+
+body.theme-custom2 {
+	.top-bar {
+		background:
+			linear-gradient(180deg, rgba(6, 7, 11, 0.94), rgba(6, 7, 11, 0.72));
+		backdrop-filter: blur(18px);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+		box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+
+		.navbar-brand {
+			flex: 1;
+
+			.navbar-item,
+			> .is-flex {
+				margin-right: 0.35rem;
+			}
+
+			.navbar-item {
+				padding: 0.5rem;
+			}
+
+			.picon,
+			#sidebar-btn .picon {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 2.2rem;
+				height: 2.2rem;
+				border-radius: 14px;
+				background: rgba(255, 255, 255, 0.05);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				color: rgba(255, 255, 255, 0.88);
+				box-shadow:
+					inset 0 1px 0 rgba(255, 255, 255, 0.04),
+					0 10px 24px rgba(0, 0, 0, 0.22);
+				transition: all 0.2s ease;
+
+				&:hover {
+					background: rgba(255, 255, 255, 0.08);
+					transform: translateY(-1px);
+				}
+			}
+
+			.dropdown-menu {
+				margin-top: 0.9rem;
+				min-width: 26rem;
+
+				.dropdown-content {
+					background: rgba(9, 12, 16, 0.98);
+					border-radius: 24px;
+					border: 1px solid rgba(255, 255, 255, 0.08);
+					box-shadow: 0 28px 80px rgba(0, 0, 0, 0.46);
+					overflow: hidden;
+				}
+			}
+		}
+
+		.icon {
+			color: rgba(255, 255, 255, 0.9);
+		}
+
+		.navbar-menu {
+			display: flex;
+			flex: 1;
+			justify-content: flex-end;
+		}
+
+		.custom2-navbar-end {
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			width: 100%;
+		}
+
+		.custom2-settings-trigger {
+			margin-right: 0.75rem;
+			padding: 0.5rem;
+		}
+
+		.custom2-settings-dropdown {
+			.dropdown-menu {
+				width: min(92vw, 70rem);
+				max-width: 70rem;
+			}
+		}
+
+		.custom2-account-dropdown {
+			.dropdown-menu {
+				width: min(92vw, 30rem);
+			}
+		}
+
+		.settings-panel.custom2-panel {
+			display: grid;
+			grid-template-columns: 17rem minmax(0, 1fr);
+			min-height: 40rem;
+			color: rgba(255, 255, 255, 0.88);
+		}
+
+		.settings-sidebar {
+			padding: 1.25rem;
+			background:
+				radial-gradient(circle at top left, rgba(29, 101, 168, 0.18), transparent 45%),
+				linear-gradient(180deg, rgba(3, 7, 10, 0.96), rgba(3, 7, 10, 0.86));
+			border-right: 1px solid rgba(255, 255, 255, 0.05);
+			display: flex;
+			flex-direction: column;
+			gap: 1rem;
+		}
+
+		.settings-sidebar-card {
+			border-radius: 22px;
+			padding: 1.1rem 1rem;
+			background: rgba(255, 255, 255, 0.04);
+			border: 1px solid rgba(255, 255, 255, 0.06);
+			box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+		}
+
+		.device-eyebrow,
+		.quick-title {
+			font-size: 0.72rem;
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+			color: rgba(255, 255, 255, 0.46);
+			margin-bottom: 0.55rem;
+		}
+
+		.device-title {
+			font-size: 1.55rem;
+			font-weight: 700;
+			line-height: 1.1;
+			margin-bottom: 0.85rem;
+			color: #f4f5f7;
+		}
+
+		.device-meta-grid {
+			display: grid;
+			grid-template-columns: 1fr;
+			gap: 0.7rem;
+			margin-bottom: 1rem;
+
+			> div {
+				display: flex;
+				flex-direction: column;
+				gap: 0.15rem;
+			}
+
+			.meta-label {
+				font-size: 0.72rem;
+				text-transform: uppercase;
+				letter-spacing: 0.06em;
+				color: rgba(255, 255, 255, 0.42);
+			}
+
+			.meta-value {
+				font-size: 0.92rem;
+				color: rgba(255, 255, 255, 0.86);
+			}
+		}
+
+		.device-actions {
+			display: grid;
+			grid-template-columns: 1fr;
+			gap: 0.65rem;
+		}
+
+		.quick-actions {
+			display: grid;
+			gap: 0.65rem;
+		}
+
+		.quick-action {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			height: 2.75rem;
+			border-radius: 16px;
+			background: rgba(255, 255, 255, 0.05);
+			border: 1px solid rgba(255, 255, 255, 0.06);
+			color: rgba(255, 255, 255, 0.84);
+			cursor: pointer;
+			transition: all 0.2s ease;
+
+			&:hover {
+				background: rgba(255, 255, 255, 0.08);
+			}
+
+			&.danger {
+				color: #ff8c8c;
+			}
+		}
+
+		.settings-main {
+			padding: 1rem 0 1.1rem;
+			background:
+				radial-gradient(circle at top, rgba(18, 62, 105, 0.12), transparent 35%),
+				linear-gradient(180deg, rgba(9, 12, 16, 0.98), rgba(9, 12, 16, 0.94));
+		}
+
+		._title {
+			color: #f3f5f7;
+			font-size: 2rem;
+			font-weight: 700;
+			line-height: 1.05;
+			padding-top: 1.4rem;
+			padding-bottom: 1rem;
+			border-bottom-color: rgba(255, 255, 255, 0.06);
+		}
+
+		._box,
+		._is-large {
+			height: auto;
+			min-height: 4.25rem;
+		}
+
+		.hover-effect,
+		.hover-effect-attention {
+			background: rgba(255, 255, 255, 0.02);
+			border: 1px solid transparent;
+			border-radius: 18px;
+			transition: all 0.2s ease;
+
+			&:hover {
+				background: rgba(255, 255, 255, 0.04);
+				border-color: rgba(255, 255, 255, 0.06);
+			}
+		}
+
+		._is-normal,
+		._has-text-gray {
+			color: rgba(255, 255, 255, 0.72);
+		}
+
+		.set-select {
+			.select {
+				&::after {
+					border-color: rgba(255, 255, 255, 0.72) !important;
+				}
+			}
+
+			select {
+				background: rgba(255, 255, 255, 0.04) !important;
+				border-color: rgba(255, 255, 255, 0.08) !important;
+				color: rgba(255, 255, 255, 0.88) !important;
+				border-radius: 999px;
+				min-width: 9rem;
+				padding-right: 2rem;
+			}
+		}
+
+		.button {
+			&.is-dark,
+			&.is-small {
+				border-radius: 999px;
+				background: rgba(255, 255, 255, 0.06);
+				border-color: rgba(255, 255, 255, 0.08);
+				color: rgba(255, 255, 255, 0.9);
+				box-shadow: none;
+			}
+		}
+
+		.switch input[type="checkbox"] + .check {
+			background: rgba(255, 255, 255, 0.16);
+			border-color: rgba(255, 255, 255, 0.12);
+		}
+
+		.switch input[type="checkbox"]:checked + .check {
+			background: #f3f5f7;
+			border-color: #f3f5f7;
+		}
+
+		.update-container .button.is-rounded {
+			background: rgba(255, 255, 255, 0.08);
+		}
+	}
+
+	@media screen and (max-width: 900px) {
+		.top-bar {
+			.settings-panel.custom2-panel {
+				grid-template-columns: 1fr;
+			}
+
+			.settings-sidebar {
+				border-right: 0;
+				border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+			}
+		}
 	}
 }
 

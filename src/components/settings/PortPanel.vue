@@ -1,5 +1,5 @@
 <template>
-	<div class="modal-card">
+	<div class="modal-card" :class="{ 'custom2-dialog-panel': isCustom2Theme }">
 		<!-- Modal-Card Header Start -->
 		<header class="modal-card-head">
 			<div class="is-flex-grow-1">
@@ -32,6 +32,11 @@
 
 export default {
 	name: "port-panel",
+	computed: {
+		isCustom2Theme() {
+			return this.$store.state.themeMode === 'custom2'
+		}
+	},
 	data() {
 		return {
 			timer: 0,
@@ -112,3 +117,42 @@ export default {
 	},
 }
 </script>
+
+<style lang="scss" scoped>
+.custom2-dialog-panel {
+	background:
+		radial-gradient(circle at top left, rgba(28, 89, 146, 0.14), transparent 36%),
+		linear-gradient(180deg, rgba(8, 11, 15, 0.98), rgba(8, 11, 15, 0.94));
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 24px;
+	color: rgba(255, 255, 255, 0.88);
+
+	::v-deep .modal-card-head,
+	::v-deep .modal-card-body,
+	::v-deep .modal-card-foot {
+		background: transparent;
+		border-color: rgba(255, 255, 255, 0.06);
+	}
+
+	::v-deep .title,
+	::v-deep .icon {
+		color: rgba(255, 255, 255, 0.9);
+	}
+
+	::v-deep .input {
+		background: rgba(255, 255, 255, 0.04);
+		border-color: rgba(255, 255, 255, 0.08);
+		color: rgba(255, 255, 255, 0.94);
+	}
+
+	::v-deep .button {
+		border-radius: 999px;
+	}
+
+	::v-deep .button.is-primary {
+		background: rgba(255, 255, 255, 0.1);
+		border-color: rgba(255, 255, 255, 0.1);
+		color: rgba(255, 255, 255, 0.94);
+	}
+}
+</style>

@@ -1,5 +1,5 @@
 <template>
-	<div class="modal-card">
+	<div class="modal-card" :class="{ 'custom2-update-panel': isCustom2Theme }">
 		<!-- Modal-Card Header Start -->
 		<header class="modal-card-head">
 			<div class="is-flex-grow-1">
@@ -32,6 +32,18 @@
 import {marked} from 'marked'
 
 export default {
+	computed: {
+		isCustom2Theme() {
+			return this.$store.state.themeMode === 'custom2'
+		},
+		markdownToHtml() {
+			return marked.parse(this.changeLog);
+		},
+		updateMarkdownHtml() {
+
+			return marked.parse(this.updateLogs);
+		}
+	},
 	props: {
 		changeLog: {
 			type: String,
@@ -46,15 +58,6 @@ export default {
 			markdown: ``,
 			updateLogs: ``
 		};
-	},
-	computed: {
-		markdownToHtml() {
-			return marked.parse(this.changeLog);
-		},
-		updateMarkdownHtml() {
-
-			return marked.parse(this.updateLogs);
-		}
 	},
 	methods: {
 		/**
@@ -172,6 +175,37 @@ export default {
 			list-style: disc;
 			margin-left: 1rem;
 		}
+	}
+}
+
+.custom2-update-panel {
+	background:
+		radial-gradient(circle at top left, rgba(28, 89, 146, 0.14), transparent 36%),
+		linear-gradient(180deg, rgba(8, 11, 15, 0.98), rgba(8, 11, 15, 0.94));
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 24px;
+	color: rgba(255, 255, 255, 0.9);
+
+	.modal-card-head,
+	.modal-card-body,
+	.modal-card-foot {
+		background: transparent;
+		border-color: rgba(255, 255, 255, 0.06);
+	}
+
+	.title,
+	.icon {
+		color: rgba(255, 255, 255, 0.9) !important;
+	}
+
+	.button {
+		border-radius: 999px;
+	}
+
+	.button.is-primary {
+		background: rgba(255, 255, 255, 0.1);
+		border-color: rgba(255, 255, 255, 0.1);
+		color: rgba(255, 255, 255, 0.94);
 	}
 }
 </style>

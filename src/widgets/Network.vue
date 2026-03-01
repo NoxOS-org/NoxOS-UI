@@ -240,6 +240,7 @@ export default {
 }
 </script>
 
+
 <style lang="scss" scoped>
 .network {
 	position: relative;

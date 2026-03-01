@@ -60,7 +60,7 @@
 		</draggable>
 		<!-- App List End -->
 
-		<template v-if="oldAppList.length > 0">
+		<template v-if="oldAppList.length > 0 && showLegacyApps">
 			<!-- Title Bar Start -->
 			<div class="title-bar is-flex is-align-items-center mt-2rem mb-5">
 				<app-section-title-tip
@@ -70,11 +70,21 @@
 					title="Legacy app (To be rebuilt)."
 				>
 				</app-section-title-tip>
+
+				<b-button
+					v-if="isCustom2Theme"
+					class="legacy-toggle"
+					size="is-small"
+					type="is-text"
+					@click="legacyExpanded = !legacyExpanded"
+				>
+					{{ legacyExpanded ? $t('Collapse') : $t('Expand') }}
+				</b-button>
 			</div>
 			<!-- Title Bar End -->
 
 			<!-- App List Start -->
-			<div class="app-list contextmenu-canvas">
+			<div v-show="!isCustom2Theme || legacyExpanded" class="app-list contextmenu-canvas">
 				<!-- Application not imported Start -->
 				<div v-for="item in oldAppList" :id="'app-' + item.name" :key="'app-' + item.name" class="handle">
 					<app-card
@@ -154,7 +164,8 @@ export default {
 			retryCount: 0,
 			appListErrorMessage: '',
 			skCount: 0,
-			ListRefreshTimer: null
+			ListRefreshTimer: null,
+			legacyExpanded: true,
 		}
 	},
 	components: {
@@ -182,6 +193,12 @@ export default {
 		},
 		exsitingAppsShow () {
 			return this.$store.state.existingAppsSwitch
+		},
+		showLegacyApps () {
+			return this.$store.state.legacyAppsSwitch
+		},
+		isCustom2Theme () {
+			return this.$store.state.themeMode === 'custom2'
 		}
 	},
 	created () {
@@ -579,6 +596,20 @@ export default {
 	}
 }
 </script>
+
+<style lang="scss">
+.legacy-toggle.button.is-text {
+	min-width: 5.5rem;
+	padding-right: 0;
+	color: rgba(255, 255, 255, 0.72);
+
+	&:hover,
+	&:focus {
+		color: rgba(255, 255, 255, 0.92);
+		background: transparent !important;
+	}
+}
+</style>
 
 <style lang="scss" scoped>
 .app-list {

@@ -68,6 +68,9 @@ export default {
     }
   },
   computed: {
+    isCustom2Theme() {
+      return this.$store.state.themeMode === 'custom2'
+    },
     title() {
       let val = ''
       switch (this.state) {
@@ -223,7 +226,7 @@ export default {
 </script>
 
 <template>
-  <div class="modal-card w-424">
+  <div class="modal-card w-424" :class="{ 'custom2-account-panel': isCustom2Theme }">
     <ValidationObserver v-slot="{ handleSubmit }">
       <!-- Modal-Card Header Start -->
       <header class="modal-card-head">
@@ -345,6 +348,62 @@ export default {
     &.w-424 {
       width: auto !important;
     }
+  }
+}
+
+.custom2-account-panel {
+  background:
+    radial-gradient(circle at top left, rgba(28, 89, 146, 0.16), transparent 38%),
+    linear-gradient(180deg, rgba(8, 11, 15, 0.98), rgba(8, 11, 15, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  color: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.46);
+
+  ::v-deep .modal-card-head,
+  ::v-deep .modal-card-body,
+  ::v-deep .modal-card-foot {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+
+  ::v-deep .title,
+  ::v-deep .has-text-emphasis-02 {
+    color: #f4f5f7 !important;
+  }
+
+  ::v-deep .has-text-gray-font,
+  ::v-deep .has-text-emphasis-04 {
+    color: rgba(255, 255, 255, 0.58) !important;
+  }
+
+  ::v-deep .account-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    padding: 0.95rem 1rem;
+  }
+
+  ::v-deep .button {
+    border-radius: 999px;
+  }
+
+  ::v-deep .button.is-danger.is-light {
+    background: rgba(255, 104, 104, 0.12);
+    color: #ff9c9c;
+    border-color: rgba(255, 136, 136, 0.2);
+  }
+
+  ::v-deep .button.is-dark {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.92);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  ::v-deep .input {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.92);
   }
 }
 

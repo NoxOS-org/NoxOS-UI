@@ -1,5 +1,5 @@
 <template>
-	<div class="modal-card">
+	<div class="modal-card" :class="{ 'custom2-wallpaper-panel': isCustom2Theme }">
 		<!-- Modal-Card Header Start -->
 		<header class="modal-card-head">
 			<div class="is-flex-grow-1">
@@ -12,8 +12,24 @@
 		<section class="modal-card-body ">
 			<div class="preview-card">
 				<div :style="backgroundStyleObj" class="preview-image">
+					<div class="preview-overlay" :style="previewOverlayStyleObj"></div>
 					<b-image :src="require('@/assets/background/preview-widget.svg')" class="preview-widget"></b-image>
 					<b-image :src="require('@/assets/background/blank.png')"></b-image>
+				</div>
+			</div>
+
+			<div v-if="isCustomTheme" class="overlay-controls">
+				<div class="field-row">
+					<label class="overlay-label">Overlay color</label>
+					<input v-model="overlayColor" class="overlay-color-picker" type="color">
+				</div>
+
+				<div class="field-row">
+					<label class="overlay-label">Overlay opacity</label>
+					<div class="overlay-slider-wrap">
+						<b-slider v-model="overlayOpacityPercent" :min="0" :max="100" size="is-small"></b-slider>
+						<span class="overlay-value">{{ overlayOpacityPercent }}%</span>
+					</div>
 				</div>
 			</div>
 
@@ -77,11 +93,31 @@ export default {
 			backgroundStyleObj: {
 				backgroundImage: `url(${this.parseUrl(this.$store.state.wallpaperObject.path)})`
 			},
+			overlayColor: this.$store.state.wallpaperObject.overlayColor || '#000000',
+			overlayOpacityPercent: Math.round(
+				(Number.isFinite(Number(this.$store.state.wallpaperObject.overlayOpacity))
+					? Number(this.$store.state.wallpaperObject.overlayOpacity)
+					: 0) * 100
+			),
 			path: this.$store.state.wallpaperObject.path,
 			from: this.$store.state.wallpaperObject.from
 		}
 	},
 	components: {},
+	computed: {
+		isCustom2Theme() {
+			return this.$store.state.themeMode === 'custom2'
+		},
+		isCustomTheme() {
+			return ['custom1', 'custom2'].includes(this.$store.state.themeMode)
+		},
+		previewOverlayStyleObj() {
+			return {
+				backgroundColor: this.overlayColor,
+				opacity: this.overlayOpacityPercent / 100,
+			}
+		},
+	},
 	created() {
 		this.uploader = new Uploader({
 			target: this.getTargetUrl(),
@@ -132,7 +168,9 @@ export default {
 		saveChange() {
 			let data = {
 				path: this.path,
-				from: this.from
+				from: this.from,
+				overlayColor: this.overlayColor,
+				overlayOpacity: this.overlayOpacityPercent / 100,
 			}
 			this.isLoading = true
 			this.$api.users.setCustomStorage(wallpaperConfig, data).then(res => {
@@ -143,7 +181,11 @@ export default {
 					setTimeout(() => {
 						this.$store.commit('SET_WALLPAPER', {
 							path: res.data.data.path,
-							from: res.data.data.from
+							from: res.data.data.from,
+							overlayColor: res.data.data.overlayColor || '#000000',
+							overlayOpacity: Number.isFinite(Number(res.data.data.overlayOpacity))
+								? Number(res.data.data.overlayOpacity)
+								: 0
 						})
 					}, 300)
 
@@ -202,13 +244,111 @@ export default {
 		position: relative;
 		overflow: hidden;
 
+		.preview-overlay {
+			position: absolute;
+			inset: 0;
+			z-index: 1;
+			pointer-events: none;
+			transition: background-color 0.3s ease, opacity 0.3s ease;
+		}
+
 		.preview-widget {
 			position: absolute;
 			left: 8.3333%;
 			top: 14.81%;
 			width: 23.96%;
-			z-index: 1;
+			z-index: 2;
 		}
+	}
+}
+
+.overlay-controls {
+	margin: 0 2.625rem 1.5rem;
+	padding: 1rem 1.25rem;
+	border-radius: 16px;
+	background: rgb(255 255 255 / 72%);
+	backdrop-filter: blur(12px);
+}
+
+.field-row {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+
+	& + .field-row {
+		margin-top: 0.9rem;
+	}
+}
+
+.overlay-label {
+	min-width: 7.5rem;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: #1f2937;
+}
+
+.overlay-color-picker {
+	width: 3rem;
+	height: 2.25rem;
+	padding: 0;
+	border: none;
+	border-radius: 10px;
+	background: transparent;
+	cursor: pointer;
+}
+
+.overlay-slider-wrap {
+	display: flex;
+	align-items: center;
+	flex: 1;
+	gap: 0.75rem;
+}
+
+.overlay-value {
+	min-width: 3rem;
+	text-align: right;
+	font-weight: 600;
+	color: #1f2937;
+}
+
+.custom2-wallpaper-panel {
+	background:
+		radial-gradient(circle at top left, rgba(28, 89, 146, 0.14), transparent 36%),
+		linear-gradient(180deg, rgba(8, 11, 15, 0.98), rgba(8, 11, 15, 0.94));
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 24px;
+	color: rgba(255, 255, 255, 0.9);
+
+	.modal-card-head,
+	.modal-card-body,
+	.modal-card-foot {
+		background: transparent;
+		border-color: rgba(255, 255, 255, 0.06);
+	}
+
+	.title,
+	.icon {
+		color: rgba(255, 255, 255, 0.9) !important;
+	}
+
+	.overlay-controls {
+		background: rgba(255, 255, 255, 0.04);
+		border: 1px solid rgba(255, 255, 255, 0.06);
+	}
+
+	.overlay-label,
+	.overlay-value {
+		color: rgba(255, 255, 255, 0.82);
+	}
+
+	.button {
+		border-radius: 999px;
+	}
+
+	.button.is-primary {
+		background: rgba(255, 255, 255, 0.1);
+		border-color: rgba(255, 255, 255, 0.1);
+		color: rgba(255, 255, 255, 0.94);
 	}
 }
 

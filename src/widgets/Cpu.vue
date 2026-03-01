@@ -1,8 +1,73 @@
 <template>
 	<div class="widget has-text-grey-100 cpu">
 		<div class="blur-background"></div>
-		<div class="widget-content pb-1">
+		<div v-if="isSolidDarkTheme" class="widget-content memory-card">
 			<!-- Header Start -->
+			<div class="widget-header is-flex">
+				<div class="widget-title is-flex-grow-1">
+					{{ $t("Memory") }}
+				</div>
+				<div class="widget-icon-button is-flex-shrink-0" @click="showMoreInfo">
+					<b-icon :class="{ open: showMore }" class="arrow-btn" icon="right-outline" pack="casa"></b-icon>
+				</div>
+			</div>
+			<!-- Header End -->
+
+			<div class="memory-summary">
+				<div class="memory-main">
+					<span class="memory-value">{{ formattedMemoryUsed }}</span>
+					<span class="memory-total">/{{ compactMemoryTotal }}</span>
+				</div>
+				<div class="memory-left">{{ formattedMemoryLeft }} left</div>
+				<div class="memory-progress">
+					<div class="memory-progress-fill" :style="{ width: `${ramSeries}%` }"></div>
+				</div>
+			</div>
+			<div v-if="showMore">
+				<div class="more-info pt-1 pb-1">
+					<div class="columns is-mobile mt-0 mb-1">
+						<div class="column is-half has-text-centered">
+							<radial-bar :extendContent="power + temperature" :extendContentClickable="true"
+								:percent="parseInt(cpuSeries)" label="CPU" @extendContentClick="changeFormat"></radial-bar>
+						</div>
+						<div class="column is-half has-text-centered">
+							<radial-bar :extendContent="renderSize(totalMemory)" :percent="parseInt(ramSeries)"
+								label="RAM"></radial-bar>
+						</div>
+					</div>
+					<b-tabs v-model="activeTab">
+						<b-tab-item label="CPU">
+							<div v-for="(item, index) in containerCpuList" :key="item.title + index + '-cpu'">
+								<div v-if="!isNaN(item.usage)" class="is-flex is-size-7 is-align-items-center mb-2">
+									<div class="is-flex-grow-1 is-flex is-align-items-center is-clipped">
+										<b-image :lazy="false" :src="item.icon"
+											:src-fallback="require('@/assets/img/app/default.svg')"
+											class="is-16x16 mr-2 is-flex-shrink-0"></b-image>
+										<span class="one-line">{{ item.title }}</span>
+									</div>
+									<div class="is-flex-shrink-0">{{ item.usage }}%</div>
+								</div>
+							</div>
+						</b-tab-item>
+
+						<b-tab-item label="RAM">
+							<div v-for="(item, index) in containerRamList" :key="item.title + index + '-rem'">
+								<div v-if="!isNaN(item.usage) && renderSize(item.usage).split(' ')[0] != 0"
+									class="is-flex is-size-7 is-align-items-center mb-2">
+									<div class="is-flex-grow-1 is-flex-shrink-1 is-flex is-align-items-center is-clipped">
+										<b-image :src="item.icon" :src-fallback="require('@/assets/img/app/default.svg')"
+											class="is-16x16 mr-2 is-flex-shrink-0"></b-image>
+										<span class="one-line">{{ item.title }}</span>
+									</div>
+									<div class="is-flex-shrink-0">{{ item.usage | renderSize }}</div>
+								</div>
+							</div>
+						</b-tab-item>
+					</b-tabs>
+				</div>
+			</div>
+		</div>
+		<div v-else class="widget-content pb-1">
 			<div class="widget-header is-flex">
 				<div class="widget-title is-flex-grow-1">
 					{{ $t("System Status") }}
@@ -11,8 +76,6 @@
 					<b-icon :class="{ open: showMore }" class="arrow-btn" icon="right-outline" pack="casa"></b-icon>
 				</div>
 			</div>
-			<!-- Header End -->
-
 			<div class="columns is-mobile mt-0 mb-1">
 				<div class="column is-half has-text-centered">
 					<radial-bar :extendContent="power + temperature" :extendContentClickable="true"
@@ -118,12 +181,30 @@ export default {
 		},
 	},
 	computed: {
+		isSolidDarkTheme() {
+			return this.$store.state.themeMode === 'solid-dark';
+		},
 		temperature() {
 			const temp =
 				this.temperatureFormat == "°C"
 					? this.orgTemperature + "°C"
 					: this.celsiusToFahrenheit(this.orgTemperature) + "°F";
 			return temp;
+		},
+		memoryUsedBytes() {
+			return this.totalMemory * (this.ramSeries / 100);
+		},
+		memoryLeftBytes() {
+			return Math.max(this.totalMemory - this.memoryUsedBytes, 0);
+		},
+		formattedMemoryUsed() {
+			return this.renderSize(this.memoryUsedBytes);
+		},
+		formattedMemoryLeft() {
+			return this.renderSize(this.memoryLeftBytes);
+		},
+		compactMemoryTotal() {
+			return this.renderSize(this.totalMemory).replace(/\s+/g, "");
 		},
 	},
 	created() {
@@ -271,8 +352,83 @@ export default {
 </script>
 
 <style lang="scss">
-.widget {
-	&.cpu {
+body.theme-solid-dark {
+	.widget {
+		&.cpu {
+		.blur-background {
+			background: linear-gradient(180deg, rgba(12, 14, 18, 0.98), rgba(9, 11, 15, 0.98));
+			border: 1px solid rgba(255, 255, 255, 0.08);
+			border-radius: 22px;
+			box-shadow:
+				inset 0 1px 0 rgba(255, 255, 255, 0.04),
+				0 18px 40px rgba(0, 0, 0, 0.4);
+			backdrop-filter: none;
+		}
+
+		.memory-card {
+			padding: 1.25rem 1.5rem 1.35rem;
+		}
+
+		.widget-header {
+			margin-bottom: 0.5rem;
+		}
+
+		.widget-title {
+			color: rgba(255, 255, 255, 0.68);
+			font-size: 0.95rem;
+			font-weight: 500;
+			line-height: 1.2;
+		}
+
+		.memory-summary {
+			padding-top: 0.15rem;
+		}
+
+		.memory-main {
+			display: flex;
+			align-items: baseline;
+			gap: 0.35rem;
+			margin-bottom: 1.55rem;
+		}
+
+		.memory-value {
+			font-size: 2.05rem;
+			line-height: 1;
+			font-weight: 700;
+			letter-spacing: -0.04em;
+			color: #f4f4f2;
+		}
+
+		.memory-total {
+			font-size: 1rem;
+			line-height: 1;
+			font-weight: 600;
+			color: rgba(255, 255, 255, 0.4);
+		}
+
+		.memory-left {
+			margin-bottom: 0.7rem;
+			font-size: 1rem;
+			font-weight: 500;
+			line-height: 1.25;
+			color: rgba(255, 255, 255, 0.82);
+		}
+
+		.memory-progress {
+			height: 7px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.08);
+			overflow: hidden;
+		}
+
+		.memory-progress-fill {
+			height: 100%;
+			min-width: 10%;
+			border-radius: 999px;
+			background: linear-gradient(90deg, #ffffff, #f1eee8);
+			box-shadow: 0 0 8px rgba(255, 255, 255, 0.18);
+		}
+
 		.tabs {
 			ul {
 				border-bottom: 1px solid transparent;
@@ -312,8 +468,10 @@ export default {
 		}
 
 		.more-info {
-			border-top: 1px solid rgba(255, 255, 255, 0.1);
+			margin-top: 1rem;
+			border-top: 1px solid rgba(255, 255, 255, 0.08);
 		}
+	}
 	}
 }
 </style>
