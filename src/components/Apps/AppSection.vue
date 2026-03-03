@@ -25,12 +25,113 @@
 				<b-dropdown-item aria-role="menuitem" @click="showExternalLinkPanel">
 					{{ $t('Add external link/APP') }}
 				</b-dropdown-item>
+				<b-dropdown-item v-if="isCustom3Theme" aria-role="menuitem" @click="addCustom3Folder">
+					{{ $t('Add group/folder') }}
+				</b-dropdown-item>
 			</b-dropdown>
 		</div>
 		<!-- Title Bar End -->
 
 		<!-- App List Start -->
+		<template v-if="isCustom3Theme">
+			<draggable
+				v-model="layoutItems"
+				:draggable="draggable"
+				:move="handleCustom3Move"
+				class="app-list contextmenu-canvas"
+				tag="div"
+				v-bind="custom3DragOptions"
+				@end="onCustom3SortEnd"
+				@start="drag = true"
+			>
+				<template v-if="!isLoading">
+					<div
+						v-for="item in layoutItems"
+						:id="getCustom3ItemId(item)"
+						:key="getCustom3ItemKey(item)"
+						class="handle"
+					>
+						<app-folder-card
+							v-if="isFolderItem(item)"
+							:active="activeFolderId === item.id"
+							:item="item"
+							@open="toggleFolder(item.id)"
+							@rename="promptRenameFolder(item.id)"
+							@delete="deleteFolder(item.id)"
+						/>
+						<app-card
+							v-else
+							:item="item"
+							@configApp="showConfigPanel"
+							@importApp="showContainerPanel"
+							@updateState="getList"
+						></app-card>
+					</div>
+				</template>
+				<template v-else>
+					<div v-for="index in skCount" :id="'app-' + index" :key="'app-' + index" class="handle">
+						<app-card-skeleton :index="index"></app-card-skeleton>
+					</div>
+				</template>
+			</draggable>
+
+			<transition name="folder-modal">
+			<div v-if="activeFolder" class="folder-modal-wrap">
+				<div
+					class="folder-modal-backdrop"
+					:style="{ pointerEvents: drag ? 'none' : 'auto' }"
+					@click="activeFolderId = ''"
+				></div>
+				<div class="folder-modal">
+					<div class="folder-modal-head">
+						<div class="folder-modal-title">
+							{{ activeFolder.title || $t('Folder') }}
+						</div>
+						<div class="folder-modal-actions">
+							<b-button class="folder-modal-btn" rounded size="is-small" type="is-dark" @click="promptRenameFolder(activeFolderId)">
+								{{ $t('Rename') }}
+							</b-button>
+							<b-button class="folder-modal-close" rounded size="is-small" type="is-dark" @click="activeFolderId = ''">
+								{{ $t('Close') }}
+							</b-button>
+						</div>
+					</div>
+
+					<draggable
+						v-model="activeFolder.children"
+						:draggable="draggable"
+						:move="handleCustom3Move"
+						class="app-list folder-modal-grid contextmenu-canvas"
+						tag="div"
+						v-bind="custom3DragOptions"
+						@start="drag = true"
+						@end="onCustom3SortEnd"
+					>
+						<div
+							v-for="item in activeFolder.children"
+							:id="'app-' + item.name"
+							:key="item.name"
+							class="handle"
+						>
+							<app-card
+								:item="item"
+								@configApp="showConfigPanel"
+								@importApp="showContainerPanel"
+								@updateState="getList"
+							></app-card>
+						</div>
+					</draggable>
+
+					<p v-if="activeFolder.children.length === 0" class="folder-modal-empty">
+						{{ $t('Drag apps here to add them to this folder') }}
+					</p>
+				</div>
+			</div>
+		</transition>
+		</template>
+
 		<draggable
+			v-else
 			v-model="appList"
 			:draggable="draggable"
 			class="app-list contextmenu-canvas"
@@ -108,6 +209,7 @@ import AppCardSkeleton from './AppCardSkeleton.vue'
 import AppPanel from './AppPanel.vue'
 import ExternalLinkPanel from '@/components/Apps/ExternalLinkPanel'
 import AppSectionTitleTip from './AppSectionTitleTip.vue'
+import AppFolderCard from './AppFolderCard.vue'
 import draggable from 'vuedraggable'
 import xor from 'lodash/xor'
 import concat from 'lodash/concat'
@@ -118,6 +220,7 @@ import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import isEqual from 'lodash/isEqual'
 import { ice_i18n } from '@/mixins/base/common-i18n'
 import YAML from 'yamljs'
+import { nanoid } from 'nanoid'
 
 const SYNCTHING_STORE_ID = 74
 
@@ -146,6 +249,7 @@ const builtInApplications = [
 ]
 
 const orderConfig = 'app_order'
+const custom3LayoutConfig = 'app_layout_custom3'
 
 export default {
 	mixins: [business_ShowNewAppTag, business_LinkApp],
@@ -166,10 +270,14 @@ export default {
 			skCount: 0,
 			ListRefreshTimer: null,
 			legacyExpanded: true,
+			layoutItems: [],
+			activeFolderId: '',
+			pendingCustom3DropAction: null,
 		}
 	},
 	components: {
 		AppCard,
+		AppFolderCard,
 		draggable,
 		AppSectionTitleTip,
 		AppCardSkeleton
@@ -188,6 +296,14 @@ export default {
 				ghostClass: 'ghost'
 			}
 		},
+		custom3DragOptions () {
+			return {
+				animation: 300,
+				group: 'custom3-apps',
+				disabled: false,
+				ghostClass: 'ghost'
+			}
+		},
 		showDragTip () {
 			return this.draggable === '.handle'
 		},
@@ -198,7 +314,13 @@ export default {
 			return this.$store.state.legacyAppsSwitch
 		},
 		isCustom2Theme () {
-			return this.$store.state.themeMode === 'custom2'
+			return ['custom2', 'custom3'].includes(this.$store.state.themeMode)
+		},
+		isCustom3Theme () {
+			return this.$store.state.themeMode === 'custom3'
+		},
+		activeFolder () {
+			return this.layoutItems.find(item => this.isFolderItem(item) && item.id === this.activeFolderId) || null
 		}
 	},
 	created () {
@@ -219,14 +341,20 @@ export default {
 	beforeDestroy () {
 		this.$EventBus.$off(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING)
 		window.removeEventListener('resize', this.getSkCount)
-
+		window.removeEventListener('keydown', this.onKeydown)
 		clearInterval(this.ListRefreshTimer)
 	},
 	mounted () {
 		window.addEventListener('resize', this.getSkCount)
+		window.addEventListener('keydown', this.onKeydown)
 		this.getSkCount()
 	},
 	methods: {
+		onKeydown (e) {
+			if (e.key === 'Escape' && this.activeFolderId) {
+				this.activeFolderId = ''
+			}
+		},
 		isMobile () {
 			const userAgent = navigator.userAgent
 			const mobileRegex =
@@ -296,6 +424,9 @@ export default {
 
 				const sortedList = sortedAppList.map(obj => obj.name)
 				this.appList = sortedAppList
+				if (this.isCustom3Theme) {
+					await this.buildCustom3Layout(sortedAppList)
+				}
 				if (!isEqual(lateSortList, sortedList)) {
 					this.saveSortData()
 				}
@@ -339,6 +470,13 @@ export default {
 		 * @return {*}
 		 */
 		saveSortData () {
+			if (this.isCustom3Theme) {
+				const data = {
+					data: this.serializeLayout(this.layoutItems)
+				}
+				this.$api.users.setCustomStorage(custom3LayoutConfig, data)
+				return
+			}
 			let newList = this.appList.map(item => {
 				// compose milestone :: name is unique, global index.
 				return item.name
@@ -356,6 +494,284 @@ export default {
 		onSortEnd () {
 			this.drag = false
 			this.saveSortData()
+		},
+		onCustom3SortEnd (event) {
+			this.drag = false
+			if (this.pendingCustom3DropAction) {
+				const pendingAction = this.pendingCustom3DropAction
+				this.pendingCustom3DropAction = null
+				if (pendingAction.type === 'into-folder') {
+					const draggedItem = this.findAppInLayoutByName(pendingAction.draggedName, this.layoutItems)
+					if (draggedItem) {
+						this.moveItemToFolder(draggedItem, pendingAction.folderId)
+						return
+					}
+				}
+				if (pendingAction.type === 'create-folder') {
+					const draggedItem = this.findAppInLayoutByName(pendingAction.draggedName, this.layoutItems)
+					const targetItem = this.findAppInLayoutByName(pendingAction.targetName, this.layoutItems)
+					if (draggedItem && targetItem) {
+						this.createFolderFromItems(draggedItem, targetItem)
+						return
+					}
+				}
+			}
+			const folderId = event?.originalEvent
+				? document.elementFromPoint(event.originalEvent.clientX, event.originalEvent.clientY)
+					?.closest('[data-folder-id]')
+					?.dataset?.folderId
+				: ''
+			const draggedAppName = event?.item?.id?.startsWith('app-') ? event.item.id.replace('app-', '') : ''
+			if (folderId && draggedAppName) {
+				const draggedItem = this.findAppInLayoutByName(draggedAppName, this.layoutItems)
+				if (draggedItem) {
+					this.moveItemToFolder(draggedItem, folderId)
+					return
+				}
+			}
+			this.cleanupCustom3Layout()
+			this.saveSortData()
+		},
+		isFolderItem (item) {
+			return item && item.type === 'folder'
+		},
+		getCustom3ItemKey (item) {
+			return this.isFolderItem(item) ? item.id : item.name
+		},
+		getCustom3ItemId (item) {
+			return this.isFolderItem(item) ? `folder-${item.id}` : `app-${item.name}`
+		},
+		toggleFolder (folderId) {
+			this.activeFolderId = this.activeFolderId === folderId ? '' : folderId
+		},
+		findFolderById (folderId) {
+			return this.layoutItems.find(item => this.isFolderItem(item) && item.id === folderId) || null
+		},
+		findAppInLayoutByName (name, list = this.layoutItems) {
+			for (const item of list) {
+				if (this.isFolderItem(item)) {
+					const nestedItem = this.findAppInLayoutByName(name, item.children)
+					if (nestedItem) {
+						return nestedItem
+					}
+					continue
+				}
+				if (item.name === name) {
+					return item
+				}
+			}
+			return null
+		},
+		removeItemFromLayout (targetItem, list = this.layoutItems) {
+			if (!Array.isArray(list)) {
+				return false
+			}
+			const itemIndex = list.indexOf(targetItem)
+			if (itemIndex > -1) {
+				list.splice(itemIndex, 1)
+				return true
+			}
+			return list.some((item) => {
+				if (!this.isFolderItem(item)) {
+					return false
+				}
+				return this.removeItemFromLayout(targetItem, item.children)
+			})
+		},
+		moveItemToFolder (draggedItem, folderId) {
+			if (!draggedItem || this.isFolderItem(draggedItem)) {
+				return
+			}
+			const targetFolder = this.findFolderById(folderId)
+			if (!targetFolder || targetFolder.children.includes(draggedItem)) {
+				return
+			}
+			if (!this.removeItemFromLayout(draggedItem)) {
+				return
+			}
+			targetFolder.children.push(draggedItem)
+			this.activeFolderId = targetFolder.id
+			this.cleanupCustom3Layout()
+			this.saveSortData()
+		},
+		createFolderFromItems (draggedItem, targetItem) {
+			if (!draggedItem || !targetItem || draggedItem === targetItem || this.isFolderItem(draggedItem) || this.isFolderItem(targetItem)) {
+				return
+			}
+			this.removeItemFromLayout(draggedItem)
+			const targetIndex = this.layoutItems.indexOf(targetItem)
+			if (targetIndex < 0) {
+				return
+			}
+			this.layoutItems.splice(targetIndex, 1, {
+				type: 'folder',
+				id: nanoid(),
+				title: 'Folder',
+				children: [targetItem, draggedItem],
+			})
+			this.cleanupCustom3Layout()
+			this.saveSortData()
+		},
+		promptRenameFolder (folderId) {
+			const folder = this.findFolderById(folderId)
+			if (!folder) {
+				return
+			}
+			this.$buefy.dialog.prompt({
+				message: this.$t('Rename folder'),
+				inputAttrs: {
+					maxlength: 32,
+					value: folder.title || 'Folder',
+				},
+				trapFocus: true,
+				confirmText: this.$t('Save'),
+				cancelText: this.$t('Cancel'),
+				onConfirm: (value) => {
+					const newTitle = (value || '').trim() || 'Folder'
+					const currentFolder = this.findFolderById(folderId)
+					if (currentFolder) {
+						currentFolder.title = newTitle
+					}
+					this.saveSortData()
+				},
+			})
+		},
+		deleteFolder (folderId) {
+			const folderIndex = this.layoutItems.findIndex(item => this.isFolderItem(item) && item.id === folderId)
+			if (folderIndex < 0) {
+				return
+			}
+			const folder = this.layoutItems[folderIndex]
+			this.layoutItems.splice(folderIndex, 1, ...(folder.children || []))
+			if (this.activeFolderId === folderId) {
+				this.activeFolderId = ''
+			}
+			this.cleanupCustom3Layout()
+			this.saveSortData()
+		},
+		addCustom3Folder () {
+			if (!this.isCustom3Theme) {
+				return
+			}
+			const folder = {
+				type: 'folder',
+				id: nanoid(),
+				title: 'Folder',
+				children: [],
+			}
+			this.layoutItems.push(folder)
+			this.activeFolderId = folder.id
+			this.saveSortData()
+		},
+		async buildCustom3Layout (sortedAppList) {
+			const savedLayout = await this.$api.users
+				.getCustomStorage(custom3LayoutConfig)
+				.then((res) => {
+					const layout = res?.data?.data?.data
+					return Array.isArray(layout) ? layout : []
+				})
+				.catch(() => [])
+
+			const appMap = new Map(sortedAppList.map(app => [app.name, app]))
+			const usedNames = new Set()
+			const restored = this.restoreLayout(savedLayout, appMap, usedNames)
+			const missingApps = sortedAppList.filter(app => !usedNames.has(app.name))
+			this.layoutItems = [...restored, ...missingApps]
+			this.cleanupCustom3Layout()
+		},
+		restoreLayout (savedLayout, appMap, usedNames) {
+			if (!Array.isArray(savedLayout)) {
+				return []
+			}
+			return savedLayout.reduce((acc, entry) => {
+				if (typeof entry === 'string') {
+					const app = appMap.get(entry)
+					if (app && !usedNames.has(entry)) {
+						usedNames.add(entry)
+						acc.push(app)
+					}
+					return acc
+				}
+
+				if (entry && entry.type === 'folder') {
+					const children = this.restoreLayout(entry.children || [], appMap, usedNames)
+					acc.push({
+						type: 'folder',
+						id: entry.id || nanoid(),
+						title: entry.title || 'Folder',
+						children,
+					})
+				}
+				return acc
+			}, [])
+		},
+		serializeLayout (layout) {
+			return layout.map((item) => {
+				if (this.isFolderItem(item)) {
+					return {
+						type: 'folder',
+						id: item.id,
+						title: item.title || 'Folder',
+						children: this.serializeLayout(item.children || []),
+					}
+				}
+				return item.name
+			})
+		},
+		shouldNestToTarget (moveEvent) {
+			const relatedEl = moveEvent.related
+			const originalEvent = moveEvent.originalEvent
+			if (!relatedEl || !originalEvent) {
+				return false
+			}
+			const rect = relatedEl.getBoundingClientRect()
+			const insetX = rect.width * 0.2
+			const insetY = rect.height * 0.2
+			return originalEvent.clientX > rect.left + insetX
+				&& originalEvent.clientX < rect.right - insetX
+				&& originalEvent.clientY > rect.top + insetY
+				&& originalEvent.clientY < rect.bottom - insetY
+		},
+		handleCustom3Move (moveEvent) {
+			const draggedItem = moveEvent.draggedContext?.element
+			const targetItem = moveEvent.relatedContext?.element
+			const targetList = moveEvent.relatedContext?.list
+			if (!this.isCustom3Theme || this.isFolderItem(draggedItem) || !targetItem || targetList !== this.layoutItems) {
+				return true
+			}
+			if (this.isFolderItem(targetItem)) {
+				this.pendingCustom3DropAction = {
+					type: 'into-folder',
+					draggedName: draggedItem.name,
+					folderId: targetItem.id,
+				}
+				return false
+			}
+			if (!this.shouldNestToTarget(moveEvent)) {
+				this.pendingCustom3DropAction = null
+				return true
+			}
+			this.pendingCustom3DropAction = {
+				type: 'create-folder',
+				draggedName: draggedItem.name,
+				targetName: targetItem.name,
+			}
+			return false
+		},
+		cleanupCustom3Layout () {
+			const normalizeList = (list) => {
+				for (let index = list.length - 1; index >= 0; index -= 1) {
+					const item = list[index]
+					if (!this.isFolderItem(item)) {
+						continue
+					}
+					normalizeList(item.children)
+				}
+			}
+			normalizeList(this.layoutItems)
+			if (this.activeFolder && this.activeFolder.children.length === 0) {
+				this.activeFolderId = ''
+			}
 		},
 
 		/**
@@ -609,6 +1025,60 @@ export default {
 		background: transparent !important;
 	}
 }
+
+body.theme-custom2,
+body.theme-custom3 {
+	.home-section .title-bar {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.75rem;
+		width: 100%;
+		min-width: 0;
+	}
+
+	.home-section .title-bar .is-flex-grow-1,
+	.home-section .title-bar .home-app-tip {
+		min-width: 0;
+	}
+
+	.home-section .title-bar .legacy-toggle {
+		margin-left: 0;
+		flex-shrink: 0;
+	}
+
+	.home-section .app-list {
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+	}
+
+	@media screen and (max-width: 1407px) {
+		.home-section .app-list {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+	}
+
+	@media screen and (max-width: 1215px) {
+		.home-section .app-list {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+	}
+
+	@media screen and (max-width: 1023px) {
+		.home-section .app-list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media screen and (max-width: 768px) {
+		.home-section .title-bar {
+			grid-template-columns: 1fr;
+		}
+
+		.home-section .app-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+}
 </style>
 
 <style lang="scss" scoped>
@@ -627,6 +1097,119 @@ export default {
 
 	@include fullhd {
 		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+
+.folder-modal-wrap {
+	position: fixed;
+	inset: 0;
+	z-index: 38;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.folder-modal-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.32);
+	backdrop-filter: blur(2px);
+	-webkit-backdrop-filter: blur(2px);
+	cursor: pointer;
+}
+
+.folder-modal {
+	position: relative;
+	z-index: 1;
+	pointer-events: all;
+	background: rgba(8, 12, 22, 0.9);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 1.5rem;
+	padding: 1.5rem;
+	width: min(90vw, 36rem);
+	max-height: 72vh;
+	overflow-y: auto;
+	backdrop-filter: blur(24px);
+	-webkit-backdrop-filter: blur(24px);
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.folder-modal-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.25rem;
+}
+
+.folder-modal-title {
+	font-size: 1rem;
+	font-weight: 600;
+	color: rgba(255, 255, 255, 0.94);
+}
+
+.folder-modal-actions {
+	display: flex;
+	gap: 0.5rem;
+	flex-shrink: 0;
+}
+
+.folder-modal-btn.button,
+.folder-modal-close.button {
+	background: rgba(255, 255, 255, 0.08);
+	border-color: rgba(255, 255, 255, 0.08);
+	color: rgba(255, 255, 255, 0.84);
+}
+
+.folder-modal-grid {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin-bottom: 0;
+}
+
+.folder-modal-empty {
+	text-align: center;
+	color: rgba(255, 255, 255, 0.36);
+	font-size: 0.875rem;
+	padding: 2rem 0 0.5rem;
+}
+
+.folder-modal-enter-active,
+.folder-modal-leave-active {
+	transition: opacity 0.2s ease;
+
+	.folder-modal {
+		transition: transform 0.2s ease, opacity 0.2s ease;
+	}
+}
+
+.folder-modal-enter,
+.folder-modal-leave-to {
+	opacity: 0;
+
+	.folder-modal {
+		transform: scale(0.92);
+		opacity: 0;
+	}
+}
+
+@media screen and (max-width: 768px) {
+	.folder-modal {
+		padding: 1rem;
+		border-radius: 1.25rem;
+	}
+
+	.folder-modal-head {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.folder-modal-close.button {
+		width: 100%;
+	}
+
+	.folder-modal-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 </style>
