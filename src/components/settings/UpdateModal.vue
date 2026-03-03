@@ -34,7 +34,7 @@ import {marked} from 'marked'
 export default {
 	computed: {
 		isCustom2Theme() {
-			return this.$store.state.themeMode === 'custom2'
+			return ['custom2', 'custom3'].includes(this.$store.state.themeMode)
 		},
 		markdownToHtml() {
 			return marked.parse(this.changeLog);

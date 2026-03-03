@@ -106,10 +106,10 @@ export default {
 	components: {},
 	computed: {
 		isCustom2Theme() {
-			return this.$store.state.themeMode === 'custom2'
+			return ['custom2', 'custom3'].includes(this.$store.state.themeMode)
 		},
 		isCustomTheme() {
-			return ['custom1', 'custom2'].includes(this.$store.state.themeMode)
+			return ['custom1', 'custom2', 'custom3'].includes(this.$store.state.themeMode)
 		},
 		previewOverlayStyleObj() {
 			return {

@@ -97,6 +97,7 @@ export default {
       }
       document.body.classList.toggle('theme-custom1', this.themeMode === 'custom1')
       document.body.classList.toggle('theme-custom2', this.themeMode === 'custom2')
+      document.body.classList.toggle('theme-custom3', this.themeMode === 'custom3')
       document.body.classList.toggle('theme-solid-dark', this.themeMode === 'solid-dark')
     },
     clearThemeClass() {
@@ -105,6 +106,7 @@ export default {
       }
       document.body.classList.remove('theme-custom1')
       document.body.classList.remove('theme-custom2')
+      document.body.classList.remove('theme-custom3')
       document.body.classList.remove('theme-solid-dark')
     },
 
@@ -442,7 +444,8 @@ export default {
 
 <style lang="scss">
 body.theme-custom1,
-body.theme-custom2 {
+body.theme-custom2,
+body.theme-custom3 {
     .blur-background {
         background-color: rgb(6 7 11 / 86%);
     }
@@ -465,7 +468,8 @@ body.theme-custom2 {
     }
 }
 
-body.theme-custom2 {
+body.theme-custom2,
+body.theme-custom3 {
     .search-bar input.input.is-medium {
         background: #010101a8;
     }
@@ -483,6 +487,32 @@ body.theme-custom2 {
 
     .app-list {
         grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    }
+}
+
+body.theme-custom3 {
+    .side-bar {
+        .clock,
+        .disk,
+        .network,
+        .wsettings > .widget,
+        .wsettings.widget,
+        .cpu {
+            .blur-background {
+                background-color: rgb(3 4 8 / 94%);
+            }
+        }
+    }
+
+    .clock {
+        text-align: center;
+
+        .widget-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
     }
 }
 

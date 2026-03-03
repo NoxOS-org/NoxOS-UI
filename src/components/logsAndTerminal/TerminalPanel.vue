@@ -99,7 +99,7 @@ export default {
 	},
 	computed: {
 		isCustom2Theme() {
-			return this.$store.state.themeMode === 'custom2'
+			return ['custom2', 'custom3'].includes(this.$store.state.themeMode)
 		}
 	},
 	data() {

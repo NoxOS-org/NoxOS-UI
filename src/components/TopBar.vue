@@ -71,6 +71,7 @@ export default {
         { value: 'original', name: 'Original' },
         { value: 'custom1', name: 'Custom1' },
         { value: 'custom2', name: 'Custom2' },
+        { value: 'custom3', name: 'Custom3' },
         { value: 'solid-dark', name: 'Solid Dark' },
       ],
       restart: 'Restart',
@@ -85,7 +86,7 @@ export default {
       return this.$store.state.sidebarOpen ? 'close-outline' : 'menu-outline'
     },
     isCustom2Theme() {
-      return this.$store.state.themeMode === 'custom2'
+      return ['custom2', 'custom3'].includes(this.$store.state.themeMode)
     },
     sidebarIconLabel() {
       return this.$store.state.sidebarOpen ? 'Hide Sidebar' : 'Show SideBar'
@@ -775,7 +776,7 @@ export default {
 
           <!-- Legacy Apps Switch Start -->
           <div
-            v-if="barData.theme_mode === 'custom2'"
+            v-if="isCustom2Theme"
             class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
           >
             <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
@@ -1237,7 +1238,8 @@ export default {
 	}
 }
 
-body.theme-custom2 {
+body.theme-custom2,
+body.theme-custom3 {
 	.top-bar {
 		background:
 			linear-gradient(180deg, rgba(6, 7, 11, 0.94), rgba(6, 7, 11, 0.72));

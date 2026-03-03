@@ -68,6 +68,7 @@ export default {
         { value: 'original', name: 'Original' },
         { value: 'custom1', name: 'Custom1' },
         { value: 'custom2', name: 'Custom2' },
+        { value: 'custom3', name: 'Custom3' },
         { value: 'solid-dark', name: 'Solid Dark' },
       ],
       restart: 'Restart',
@@ -763,6 +764,7 @@ export default {
   .nav-footer {
     margin-top: auto;
     padding-top: 1rem;
+    padding-bottom: 1rem;
   }
 
   .logout-button {
@@ -970,8 +972,8 @@ export default {
   }
 
   .switch input[type="checkbox"]:checked + .check {
-    background: #f3f5f7;
-    border-color: #f3f5f7;
+    background: #2ecc71;
+    border-color: #2ecc71;
   }
 
   .embedded-panel {
