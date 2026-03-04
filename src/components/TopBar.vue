@@ -72,6 +72,7 @@ export default {
         { value: 'custom1', name: 'Custom1' },
         { value: 'custom2', name: 'Custom2' },
         { value: 'custom3', name: 'Custom3' },
+        { value: 'custom4', name: 'Custom4' },
         { value: 'solid-dark', name: 'Solid Dark' },
       ],
       restart: 'Restart',
@@ -86,7 +87,7 @@ export default {
       return this.$store.state.sidebarOpen ? 'close-outline' : 'menu-outline'
     },
     isCustom2Theme() {
-      return ['custom2', 'custom3'].includes(this.$store.state.themeMode)
+      return ['custom2', 'custom3', 'custom4'].includes(this.$store.state.themeMode)
     },
     sidebarIconLabel() {
       return this.$store.state.sidebarOpen ? 'Hide Sidebar' : 'Show SideBar'
@@ -134,6 +135,15 @@ export default {
     'barData.recommend_switch': {
       handler(val) {
         this.$store.commit('SET_RECOMMEND_SWITCH', val)
+      },
+      deep: true,
+    },
+    'barData.existing_apps_switch': {
+      handler(val, oldValue) {
+        if (val === oldValue) {
+          return
+        }
+        this.$store.commit('SET_EXISTING_APPS_SWITCH', val)
       },
       deep: true,
     },
@@ -234,6 +244,11 @@ export default {
         canCancel: ['escape'],
         scroll: 'keep',
         animation: 'zoom-in',
+        events: {
+          settingsUpdated: (barData) => {
+            this.barData = { ...this.barData, ...barData }
+          },
+        },
         props: {
           initBarData: this.barData,
           initSection: initialSection,
@@ -1239,7 +1254,8 @@ export default {
 }
 
 body.theme-custom2,
-body.theme-custom3 {
+body.theme-custom3,
+body.theme-custom4 {
 	.top-bar {
 		background:
 			linear-gradient(180deg, rgba(6, 7, 11, 0.94), rgba(6, 7, 11, 0.72));

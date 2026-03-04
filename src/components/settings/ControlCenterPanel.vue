@@ -3,6 +3,7 @@ import AccountPanel from '@/components/account/AccountPanel.vue'
 import TerminalPanel from '@/components/logsAndTerminal/TerminalPanel.vue'
 import PortPanel from '@/components/settings/PortPanel.vue'
 import UpdateModal from '@/components/settings/UpdateModal.vue'
+import WidgetsPanel from '@/components/settings/WidgetsPanel.vue'
 import { mixin } from '@/mixins/mixin'
 import messages from '@/assets/lang'
 import events from '@/events/events'
@@ -14,6 +15,7 @@ export default {
   components: {
     AccountPanel,
     TerminalPanel,
+    WidgetsPanel,
   },
   mixins: [mixin],
   props: {
@@ -69,6 +71,7 @@ export default {
         { value: 'custom1', name: 'Custom1' },
         { value: 'custom2', name: 'Custom2' },
         { value: 'custom3', name: 'Custom3' },
+        { value: 'custom4', name: 'Custom4' },
         { value: 'solid-dark', name: 'Solid Dark' },
       ],
       restart: 'Restart',
@@ -79,6 +82,9 @@ export default {
     }
   },
   computed: {
+    isCustom4Theme() {
+      return this.barData.theme_mode === 'custom4'
+    },
     currentThemeLabel() {
       return this.themeModes.find(theme => theme.value === this.barData.theme_mode)?.name || 'Original'
     },
@@ -89,6 +95,8 @@ export default {
       switch (this.activeSection) {
         case 'account':
           return this.$t('Account')
+        case 'widgets':
+          return this.$t('Widgets')
         case 'terminal':
           return this.$t('Terminal & Logs')
         default:
@@ -145,6 +153,15 @@ export default {
         this.persistData()
       },
     },
+    'barData.existing_apps_switch': {
+      handler(val, oldValue) {
+        if (val === oldValue) {
+          return
+        }
+        this.$store.commit('SET_EXISTING_APPS_SWITCH', val)
+        this.persistData()
+      },
+    },
     'barData.legacy_apps_switch': {
       handler(val, oldValue) {
         if (val === oldValue) {
@@ -170,11 +187,15 @@ export default {
           return
         }
         this.$store.commit('SET_THEME_MODE', val)
+        if (val !== 'custom4' && this.activeSection === 'widgets') {
+          this.activeSection = 'settings'
+        }
         this.persistData()
       },
     },
   },
   created() {
+    this.loadSystemConfig()
     this.getPort()
     this.checkVersion()
     this.getUserInfo()
@@ -187,10 +208,18 @@ export default {
       lang = lang.includes('_') ? lang : 'en_us'
       return lang
     },
+    async loadSystemConfig() {
+      const systemConfig = await this.$api.users.getCustomStorage(systemConfigName)
+      if (systemConfig.data.success === 200 && systemConfig.data.data) {
+        this.barData = { ...this.barData, ...systemConfig.data.data }
+        this.rss_switch = this.barData.rss_switch
+      }
+    },
     async persistData() {
       const saveRes = await this.$api.users.setCustomStorage(systemConfigName, this.barData)
       if (saveRes.data.success === 200) {
         this.barData = saveRes.data.data
+        this.$emit('settingsUpdated', this.barData)
       }
     },
     async getUserInfo() {
@@ -390,6 +419,15 @@ export default {
           <b-icon icon="control-outline" pack="casa" size="is-20" />
           <span>{{ $t('Settings') }}</span>
         </button>
+        <button
+          v-if="isCustom4Theme"
+          class="nav-item"
+          :class="{ active: activeSection === 'widgets' }"
+          @click="activeSection = 'widgets'"
+        >
+          <b-icon icon="system-outline" pack="casa" size="is-20" />
+          <span>{{ $t('Widgets') }}</span>
+        </button>
         <button class="nav-item" :class="{ active: activeSection === 'account' }" @click="activeSection = 'account'">
           <b-icon icon="account-outline" pack="casa" size="is-20" />
           <span>{{ $t('Account') }}</span>
@@ -539,7 +577,6 @@ export default {
                 v-model="barData.existing_apps_switch"
                 class="is-flex-direction-row-reverse mr-0 _small"
                 type="is-dark"
-                @input="persistData"
               />
             </div>
 
@@ -609,6 +646,10 @@ export default {
             </div>
           </div>
         </template>
+
+        <div v-else-if="isCustom4Theme && activeSection === 'widgets'" class="widgets-section">
+          <WidgetsPanel />
+        </div>
 
         <div v-else-if="activeSection === 'account'" class="embedded-panel account-section">
           <AccountPanel />

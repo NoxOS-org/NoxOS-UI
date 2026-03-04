@@ -54,6 +54,8 @@
 						<app-folder-card
 							v-if="isFolderItem(item)"
 							:active="activeFolderId === item.id"
+							:allow-delete="!isStaticLegacyFolder(item)"
+							:allow-rename="!isStaticLegacyFolder(item)"
 							:item="item"
 							@open="toggleFolder(item.id)"
 							@rename="promptRenameFolder(item.id)"
@@ -75,6 +77,47 @@
 				</template>
 			</draggable>
 
+			<div class="custom3-dock-wrap">
+				<div class="custom3-dock-shell">
+					<app-dock-item
+						:is-home="true"
+						:item="homeDockItem"
+						@open="openHomeDock"
+					/>
+					<div class="custom3-dock-divider"></div>
+					<div class="custom3-dock-content">
+						<draggable
+							v-model="dockItems"
+							:draggable="draggable"
+							:move="handleDockMove"
+							class="custom3-dock-list"
+							tag="div"
+							v-bind="custom3DragOptions"
+							@end="onDockSortEnd"
+							@start="drag = true"
+						>
+							<div
+								v-for="item in dockItems"
+								:id="'dock-' + item.name"
+								:key="'dock-' + item.name"
+								class="handle custom3-dock-handle"
+							>
+								<app-dock-item
+									:item="item"
+									@open="openDockApp(item)"
+								/>
+							</div>
+						</draggable>
+					</div>
+					<div class="custom3-dock-divider"></div>
+					<app-dock-item
+						:icon-name="'cog-outline'"
+						:item="settingsDockItem"
+						@open="openSettingsDock"
+					/>
+				</div>
+			</div>
+
 			<transition name="folder-modal">
 			<div v-if="activeFolder" class="folder-modal-wrap">
 				<div
@@ -88,7 +131,14 @@
 							{{ activeFolder.title || $t('Folder') }}
 						</div>
 						<div class="folder-modal-actions">
-							<b-button class="folder-modal-btn" rounded size="is-small" type="is-dark" @click="promptRenameFolder(activeFolderId)">
+							<b-button
+								v-if="!isLegacyFolder(activeFolder)"
+								class="folder-modal-btn"
+								rounded
+								size="is-small"
+								type="is-dark"
+								@click="promptRenameFolder(activeFolderId)"
+							>
 								{{ $t('Rename') }}
 							</b-button>
 							<b-button class="folder-modal-close" rounded size="is-small" type="is-dark" @click="activeFolderId = ''">
@@ -99,7 +149,7 @@
 
 					<draggable
 						v-model="activeFolder.children"
-						:draggable="draggable"
+						:draggable="isLegacyFolder(activeFolder) ? '' : draggable"
 						:move="handleCustom3Move"
 						class="app-list folder-modal-grid contextmenu-canvas"
 						tag="div"
@@ -114,6 +164,7 @@
 							class="handle"
 						>
 							<app-card
+								:isCasa="!isLegacyFolder(activeFolder)"
 								:item="item"
 								@configApp="showConfigPanel"
 								@importApp="showContainerPanel"
@@ -161,7 +212,7 @@
 		</draggable>
 		<!-- App List End -->
 
-		<template v-if="oldAppList.length > 0 && showLegacyApps">
+		<template v-if="oldAppList.length > 0 && showLegacyApps && !showLegacyFolderAsStaticGroup">
 			<!-- Title Bar Start -->
 			<div class="title-bar is-flex is-align-items-center mt-2rem mb-5">
 				<app-section-title-tip
@@ -210,6 +261,8 @@ import AppPanel from './AppPanel.vue'
 import ExternalLinkPanel from '@/components/Apps/ExternalLinkPanel'
 import AppSectionTitleTip from './AppSectionTitleTip.vue'
 import AppFolderCard from './AppFolderCard.vue'
+import AppDockItem from './AppDockItem.vue'
+import ControlCenterPanel from '@/components/settings/ControlCenterPanel.vue'
 import draggable from 'vuedraggable'
 import xor from 'lodash/xor'
 import concat from 'lodash/concat'
@@ -217,6 +270,7 @@ import events from '@/events/events'
 import last from 'lodash/last'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
+import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
 import isEqual from 'lodash/isEqual'
 import { ice_i18n } from '@/mixins/base/common-i18n'
 import YAML from 'yamljs'
@@ -250,9 +304,12 @@ const builtInApplications = [
 
 const orderConfig = 'app_order'
 const custom3LayoutConfig = 'app_layout_custom3'
+const custom4LayoutConfig = 'app_layout_custom4'
+const staticLegacyFolderId = 'static-legacy-folder'
 
 export default {
-	mixins: [business_ShowNewAppTag, business_LinkApp],
+	mixins: [business_ShowNewAppTag, business_LinkApp, business_OpenThirdApp],
+	inject: ['homeShowFiles', 'homeOpenControlCenter'],
 	data () {
 		return {
 			user_id: localStorage.getItem('user_id'),
@@ -271,12 +328,14 @@ export default {
 			ListRefreshTimer: null,
 			legacyExpanded: true,
 			layoutItems: [],
+			dockItems: [],
 			activeFolderId: '',
 			pendingCustom3DropAction: null,
 		}
 	},
 	components: {
 		AppCard,
+		AppDockItem,
 		AppFolderCard,
 		draggable,
 		AppSectionTitleTip,
@@ -313,14 +372,44 @@ export default {
 		showLegacyApps () {
 			return this.$store.state.legacyAppsSwitch
 		},
+		showLegacyFolderAsStaticGroup () {
+			return this.$store.state.themeMode === 'custom4'
+		},
 		isCustom2Theme () {
-			return ['custom2', 'custom3'].includes(this.$store.state.themeMode)
+			return ['custom2', 'custom3', 'custom4'].includes(this.$store.state.themeMode)
 		},
 		isCustom3Theme () {
-			return this.$store.state.themeMode === 'custom3'
+			return ['custom3', 'custom4'].includes(this.$store.state.themeMode)
+		},
+		customThemeLayoutConfig () {
+			return this.$store.state.themeMode === 'custom4' ? custom4LayoutConfig : custom3LayoutConfig
+		},
+		homeDockItem () {
+			return {
+				name: 'Home',
+				title: 'Home',
+			}
+		},
+		settingsDockItem () {
+			return {
+				name: 'Settings',
+				title: 'Settings',
+			}
 		},
 		activeFolder () {
 			return this.layoutItems.find(item => this.isFolderItem(item) && item.id === this.activeFolderId) || null
+		},
+		legacyFolderItem () {
+			if (!this.showLegacyFolderAsStaticGroup || !this.showLegacyApps || this.oldAppList.length === 0) {
+				return null
+			}
+			return {
+				type: 'folder',
+				id: staticLegacyFolderId,
+				title: 'Legacy app (To be rebuilt).',
+				children: this.oldAppList,
+				isStaticLegacy: true,
+			}
 		}
 	},
 	created () {
@@ -337,6 +426,17 @@ export default {
 		this.ListRefreshTimer = setInterval(() => {
 			this.getList()
 		}, 5000)
+	},
+	watch: {
+		showLegacyApps () {
+			this.syncStaticLegacyFolder()
+			if (!this.showLegacyApps && this.activeFolderId === staticLegacyFolderId) {
+				this.activeFolderId = ''
+			}
+		},
+		isCustom3Theme () {
+			this.syncStaticLegacyFolder()
+		},
 	},
 	beforeDestroy () {
 		this.$EventBus.$off(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING)
@@ -472,9 +572,12 @@ export default {
 		saveSortData () {
 			if (this.isCustom3Theme) {
 				const data = {
-					data: this.serializeLayout(this.layoutItems)
+					data: {
+						main: this.serializeLayout(this.layoutItems),
+						dock: this.serializeDock(this.dockItems),
+					}
 				}
-				this.$api.users.setCustomStorage(custom3LayoutConfig, data)
+				this.$api.users.setCustomStorage(this.customThemeLayoutConfig, data)
 				return
 			}
 			let newList = this.appList.map(item => {
@@ -532,8 +635,86 @@ export default {
 			this.cleanupCustom3Layout()
 			this.saveSortData()
 		},
+		onDockSortEnd () {
+			this.drag = false
+			this.cleanupCustom3Layout()
+			this.saveSortData()
+		},
 		isFolderItem (item) {
 			return item && item.type === 'folder'
+		},
+		isStaticLegacyFolder (item) {
+			return Boolean(item?.isStaticLegacy)
+		},
+		isLegacyFolder (item) {
+			return this.isStaticLegacyFolder(item)
+		},
+		handleDockMove (moveEvent) {
+			return !this.isFolderItem(moveEvent.draggedContext?.element)
+		},
+		openHomeDock () {
+			this.activeFolderId = ''
+			window.scrollTo({
+				top: 0,
+				behavior: 'smooth',
+			})
+		},
+		openSettingsDock () {
+			if (this.homeOpenControlCenter) {
+				this.homeOpenControlCenter('settings')
+				return
+			}
+			this.$buefy.modal.open({
+				parent: this,
+				component: ControlCenterPanel,
+				hasModalCard: true,
+				customClass: 'custom2-control-center-modal',
+				trapFocus: true,
+				canCancel: ['escape'],
+				scroll: 'keep',
+				animation: 'zoom-in',
+				props: {
+					initSection: 'settings',
+				},
+			})
+		},
+		openDockApp (item) {
+			if (!item) {
+				return
+			}
+			if (item.app_type === 'system') {
+				if (item.name === 'App Store') {
+					this.showInstall()
+				}
+				if (item.name === 'Files' && this.homeShowFiles) {
+					this.homeShowFiles()
+				}
+				return
+			}
+			if (item.app_type === 'LinkApp') {
+				window.open(item.hostname, '_blank')
+				this.removeIdFromSessionStorage(item.name)
+				return
+			}
+			if (item.status === 'running') {
+				this.openAppToNewWindow(item)
+				return
+			}
+			this.startDockApp(item)
+			this.firstOpenThirdApp(item)
+		},
+		startDockApp (item) {
+			this.$openAPI.appManagement.compose.setComposeAppStatus(item.name, 'start').then(() => {
+				this.getList()
+			}).catch((err) => {
+				this.$buefy.dialog.alert({
+					title: 'Error',
+					message: err.response?.data?.data || err.response?.data?.message || err.message,
+					type: 'is-danger',
+					ariaRole: 'alertdialog',
+					ariaModal: true,
+				})
+			})
 		},
 		getCustom3ItemKey (item) {
 			return this.isFolderItem(item) ? item.id : item.name
@@ -583,7 +764,7 @@ export default {
 				return
 			}
 			const targetFolder = this.findFolderById(folderId)
-			if (!targetFolder || targetFolder.children.includes(draggedItem)) {
+			if (!targetFolder || this.isStaticLegacyFolder(targetFolder) || targetFolder.children.includes(draggedItem)) {
 				return
 			}
 			if (!this.removeItemFromLayout(draggedItem)) {
@@ -614,7 +795,7 @@ export default {
 		},
 		promptRenameFolder (folderId) {
 			const folder = this.findFolderById(folderId)
-			if (!folder) {
+			if (!folder || this.isStaticLegacyFolder(folder)) {
 				return
 			}
 			this.$buefy.dialog.prompt({
@@ -642,6 +823,9 @@ export default {
 				return
 			}
 			const folder = this.layoutItems[folderIndex]
+			if (this.isStaticLegacyFolder(folder)) {
+				return
+			}
 			this.layoutItems.splice(folderIndex, 1, ...(folder.children || []))
 			if (this.activeFolderId === folderId) {
 				this.activeFolderId = ''
@@ -664,20 +848,56 @@ export default {
 			this.saveSortData()
 		},
 		async buildCustom3Layout (sortedAppList) {
-			const savedLayout = await this.$api.users
-				.getCustomStorage(custom3LayoutConfig)
+			let savedConfig = await this.$api.users
+				.getCustomStorage(this.customThemeLayoutConfig)
 				.then((res) => {
 					const layout = res?.data?.data?.data
-					return Array.isArray(layout) ? layout : []
+					if (Array.isArray(layout)) {
+						return {
+							main: layout,
+							dock: [],
+						}
+					}
+					return {
+						main: Array.isArray(layout?.main) ? layout.main : [],
+						dock: Array.isArray(layout?.dock) ? layout.dock : [],
+					}
 				})
-				.catch(() => [])
+				.catch(() => ({
+					main: [],
+					dock: [],
+				}))
+			if (this.$store.state.themeMode === 'custom4' && savedConfig.main.length === 0 && savedConfig.dock.length === 0) {
+				savedConfig = await this.$api.users
+					.getCustomStorage(custom3LayoutConfig)
+					.then((res) => {
+						const layout = res?.data?.data?.data
+						if (Array.isArray(layout)) {
+							return {
+								main: layout,
+								dock: [],
+							}
+						}
+						return {
+							main: Array.isArray(layout?.main) ? layout.main : [],
+							dock: Array.isArray(layout?.dock) ? layout.dock : [],
+						}
+					})
+					.catch(() => ({
+						main: [],
+						dock: [],
+					}))
+			}
 
 			const appMap = new Map(sortedAppList.map(app => [app.name, app]))
 			const usedNames = new Set()
-			const restored = this.restoreLayout(savedLayout, appMap, usedNames)
+			const restored = this.restoreLayout(savedConfig.main, appMap, usedNames)
+			const restoredDock = this.restoreDock(savedConfig.dock, appMap, usedNames)
 			const missingApps = sortedAppList.filter(app => !usedNames.has(app.name))
 			this.layoutItems = [...restored, ...missingApps]
+			this.dockItems = restoredDock
 			this.cleanupCustom3Layout()
+			this.syncStaticLegacyFolder()
 		},
 		restoreLayout (savedLayout, appMap, usedNames) {
 			if (!Array.isArray(savedLayout)) {
@@ -705,8 +925,21 @@ export default {
 				return acc
 			}, [])
 		},
+		restoreDock (savedDock, appMap, usedNames) {
+			if (!Array.isArray(savedDock)) {
+				return []
+			}
+			return savedDock.reduce((acc, entry) => {
+				const app = appMap.get(entry)
+				if (app && !usedNames.has(entry)) {
+					usedNames.add(entry)
+					acc.push(app)
+				}
+				return acc
+			}, [])
+		},
 		serializeLayout (layout) {
-			return layout.map((item) => {
+			return layout.filter(item => !this.isStaticLegacyFolder(item)).map((item) => {
 				if (this.isFolderItem(item)) {
 					return {
 						type: 'folder',
@@ -717,6 +950,9 @@ export default {
 				}
 				return item.name
 			})
+		},
+		serializeDock (dockItems) {
+			return dockItems.map(item => item.name)
 		},
 		shouldNestToTarget (moveEvent) {
 			const relatedEl = moveEvent.related
@@ -736,8 +972,12 @@ export default {
 			const draggedItem = moveEvent.draggedContext?.element
 			const targetItem = moveEvent.relatedContext?.element
 			const targetList = moveEvent.relatedContext?.list
-			if (!this.isCustom3Theme || this.isFolderItem(draggedItem) || !targetItem || targetList !== this.layoutItems) {
+			if (!this.isCustom3Theme || this.isStaticLegacyFolder(draggedItem) || this.isFolderItem(draggedItem) || !targetItem || targetList !== this.layoutItems) {
 				return true
+			}
+			if (this.isStaticLegacyFolder(targetItem)) {
+				this.pendingCustom3DropAction = null
+				return false
 			}
 			if (this.isFolderItem(targetItem)) {
 				this.pendingCustom3DropAction = {
@@ -765,12 +1005,28 @@ export default {
 					if (!this.isFolderItem(item)) {
 						continue
 					}
+					if (this.isStaticLegacyFolder(item)) {
+						continue
+					}
 					normalizeList(item.children)
 				}
 			}
 			normalizeList(this.layoutItems)
+			this.layoutItems = this.layoutItems.filter(item => !this.isStaticLegacyFolder(item))
+			this.dockItems = this.dockItems.filter(item => item && !this.isFolderItem(item))
 			if (this.activeFolder && this.activeFolder.children.length === 0) {
 				this.activeFolderId = ''
+			}
+			this.syncStaticLegacyFolder()
+		},
+		syncStaticLegacyFolder () {
+			this.layoutItems = this.layoutItems.filter(item => !this.isStaticLegacyFolder(item))
+			if (!this.showLegacyFolderAsStaticGroup) {
+				return
+			}
+			const legacyFolder = this.legacyFolderItem
+			if (legacyFolder) {
+				this.layoutItems.push(legacyFolder)
 			}
 		},
 
@@ -1027,7 +1283,8 @@ export default {
 }
 
 body.theme-custom2,
-body.theme-custom3 {
+body.theme-custom3,
+body.theme-custom4 {
 	.home-section .title-bar {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -1174,6 +1431,56 @@ body.theme-custom3 {
 	padding: 2rem 0 0.5rem;
 }
 
+.custom3-dock-wrap {
+	position: fixed;
+	left: 50%;
+	bottom: 0.5rem;
+	z-index: 12;
+	display: flex;
+	justify-content: center;
+	margin: 0;
+	pointer-events: none;
+	transform: translateX(-50%);
+}
+
+.custom3-dock-shell {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.52rem 0.68rem;
+	border-radius: 1.05rem;
+	background: linear-gradient(180deg, rgba(10, 16, 30, 0.9), rgba(5, 8, 16, 0.76));
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	box-shadow: 0 22px 50px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+	backdrop-filter: blur(24px);
+	-webkit-backdrop-filter: blur(24px);
+	pointer-events: all;
+}
+
+.custom3-dock-divider {
+	width: 1px;
+	height: 1.8rem;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.02));
+}
+
+.custom3-dock-content {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-width: 2.8rem;
+	min-height: 3.25rem;
+}
+
+.custom3-dock-list {
+	display: flex;
+	align-items: center;
+	min-height: 3.25rem;
+}
+
+.custom3-dock-handle {
+	flex: 0 0 auto;
+}
+
 .folder-modal-enter-active,
 .folder-modal-leave-active {
 	transition: opacity 0.2s ease;
@@ -1210,6 +1517,17 @@ body.theme-custom3 {
 
 	.folder-modal-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.custom3-dock-wrap {
+		bottom: 0.75rem;
+	}
+
+	.custom3-dock-shell {
+		width: min(100%, 100vw - 1.5rem);
+		padding: 0.48rem 0.6rem;
+		gap: 0.5rem;
+		justify-content: center;
 	}
 }
 </style>

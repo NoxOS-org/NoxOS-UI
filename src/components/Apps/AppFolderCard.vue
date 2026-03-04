@@ -2,7 +2,7 @@
 	<div
 		ref="folderCard"
 		class="common-card is-flex is-align-items-center is-justify-content-center app-card folder-card"
-		:class="{ active: active }"
+		:class="{ active: active, 'legacy-folder-card': isLegacyFolder }"
 		:data-folder-id="item.id"
 		@click="$emit('open')"
 		@contextmenu.prevent="openContextMenu"
@@ -24,10 +24,10 @@
 			<b-dropdown-item aria-role="menuitem" @click="$emit('open')">
 				{{ $t('Open') }}
 			</b-dropdown-item>
-			<b-dropdown-item aria-role="menuitem" @click="$emit('rename')">
+			<b-dropdown-item v-if="allowRename" aria-role="menuitem" @click="$emit('rename')">
 				{{ $t('Rename') }}
 			</b-dropdown-item>
-			<b-dropdown-item aria-role="menuitem" @click="$emit('delete')">
+			<b-dropdown-item v-if="allowDelete" aria-role="menuitem" @click="$emit('delete')">
 				{{ $t('Delete') }}
 			</b-dropdown-item>
 		</b-dropdown>
@@ -76,6 +76,14 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		allowDelete: {
+			type: Boolean,
+			default: true,
+		},
+		allowRename: {
+			type: Boolean,
+			default: true,
+		},
 	},
 	data() {
 		return {
@@ -100,6 +108,9 @@ export default {
 		},
 		isEmpty() {
 			return this.previewItems.length === 0
+		},
+		isLegacyFolder() {
+			return Boolean(this.item?.isStaticLegacy)
 		},
 	},
 }
@@ -162,6 +173,29 @@ export default {
 
 	&.active {
 		outline: 1px solid rgba(255, 255, 255, 0.16);
+	}
+
+	&.legacy-folder-card {
+		.blur-background {
+			background: linear-gradient(180deg, rgba(109, 40, 217, 0.26), rgba(59, 7, 100, 0.18));
+		}
+
+		.folder-preview {
+			background: rgba(139, 92, 246, 0.18);
+			border: 1px solid rgba(196, 181, 253, 0.26);
+			box-shadow:
+				inset 0 1px 0 rgba(255, 255, 255, 0.08),
+				0 18px 36px rgba(76, 29, 149, 0.16);
+		}
+
+		.folder-preview.empty {
+			background: rgba(139, 92, 246, 0.12);
+		}
+
+		.folder-preview-empty-box {
+			border-color: rgba(221, 214, 254, 0.34);
+			background: rgba(255, 255, 255, 0.04);
+		}
 	}
 }
 </style>

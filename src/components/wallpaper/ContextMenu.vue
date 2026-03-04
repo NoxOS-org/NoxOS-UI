@@ -5,6 +5,11 @@
 						:position="'is-'+verticalPos+'-'+horizontalPos" :animation="ani" :mobile-modal="false">
 				<!-- Blank Start -->
 				<template>
+					<b-dropdown-item aria-role="menuitem" class="is-flex is-align-items-center" key="system-context10"
+									 @click="refreshPage">
+						<b-icon pack="casa" icon="restart-outline" class="mr-1"></b-icon>
+						{{ $t('Refresh') }}
+					</b-dropdown-item>
 					<b-dropdown-item aria-role="menuitem" class="is-flex is-align-items-center" key="system-context11"
 									 @click="showChangeWallpaperModal">
 						<b-icon pack="casa" icon="wallpaper-outline" class="mr-1"></b-icon>
@@ -58,6 +63,9 @@ export default {
 					this.$refs.dropDown.isActive = true;
 				})
 			}
+		},
+		refreshPage() {
+			window.location.reload();
 		},
 		showChangeWallpaperModal() {
 			this.$EventBus.$emit(events.SHOW_CHANGE_WALLPAPER_MODAL);

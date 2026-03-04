@@ -6,6 +6,7 @@ import TopBar from '@/components/TopBar.vue'
 import CoreService from '@/components/CoreService.vue'
 import AppSection from '@/components/Apps/AppSection.vue'
 import FilePanel from '@/components/filebrowser/FilePanel.vue'
+import ControlCenterPanel from '@/components/settings/ControlCenterPanel.vue'
 import UpdateCompleteModal from '@/components/settings/UpdateCompleteModal.vue'
 import { mixin } from '@/mixins/mixin'
 import events from '@/events/events'
@@ -26,12 +27,14 @@ export default {
   provide() {
     return {
       homeShowFiles: this.showFiles,
+      homeOpenControlCenter: this.openControlCenter,
     }
   },
   data() {
     return {
       isLoading: true,
       hardwareInfoLoading: true,
+      hasVisibleCustom4Widgets: true,
       user_id: localStorage.getItem('user_id') ? localStorage.getItem('user_id') : 1,
       isFileActive: false,
       barData: {},
@@ -52,10 +55,19 @@ export default {
     themeMode() {
       return this.$store.state.themeMode
     },
+    showTopBar() {
+      return !['custom3', 'custom4'].includes(this.themeMode)
+    },
+    shouldShowSidebarColumn() {
+      return this.themeMode !== 'custom4' || this.hasVisibleCustom4Widgets
+    },
   },
   watch: {
     themeMode() {
       this.updateThemeClass()
+      if (this.themeMode !== 'custom4') {
+        this.hasVisibleCustom4Widgets = true
+      }
     },
   },
   created() {
@@ -98,6 +110,7 @@ export default {
       document.body.classList.toggle('theme-custom1', this.themeMode === 'custom1')
       document.body.classList.toggle('theme-custom2', this.themeMode === 'custom2')
       document.body.classList.toggle('theme-custom3', this.themeMode === 'custom3')
+      document.body.classList.toggle('theme-custom4', this.themeMode === 'custom4')
       document.body.classList.toggle('theme-solid-dark', this.themeMode === 'solid-dark')
     },
     clearThemeClass() {
@@ -107,6 +120,7 @@ export default {
       document.body.classList.remove('theme-custom1')
       document.body.classList.remove('theme-custom2')
       document.body.classList.remove('theme-custom3')
+      document.body.classList.remove('theme-custom4')
       document.body.classList.remove('theme-solid-dark')
     },
 
@@ -139,6 +153,8 @@ export default {
       }
 
       this.$store.commit('SET_SEARCH_ENGINE_SWITCH', systemConfig.data.data.search_switch)
+      this.$store.commit('SET_SEARCH_ENGINE', systemConfig.data.data.search_engine)
+      this.$store.commit('SET_EXISTING_APPS_SWITCH', systemConfig.data.data.existing_apps_switch)
       this.$store.commit('SET_RECOMMEND_SWITCH', systemConfig.data.data.recommend_switch)
       this.$store.commit('SET_RSS_SWITCH', systemConfig.data.data.rss_switch)
       if (typeof systemConfig.data.data.legacy_apps_switch !== 'boolean') {
@@ -162,6 +178,13 @@ export default {
      */
     showSideBar() {
       console.log('showSidebar')
+    },
+    handleWidgetsStateChange({ hasVisibleWidgets, themeMode }) {
+      if (themeMode === 'custom4') {
+        this.hasVisibleCustom4Widgets = hasVisibleWidgets
+        return
+      }
+      this.hasVisibleCustom4Widgets = true
     },
 
     /**
@@ -281,6 +304,27 @@ export default {
         animation: 'zoom-in',
       })
     },
+    openControlCenter(initialSection = 'settings') {
+      this.$buefy.modal.open({
+        parent: this,
+        component: ControlCenterPanel,
+        hasModalCard: true,
+        customClass: 'custom2-control-center-modal',
+        trapFocus: true,
+        canCancel: ['escape'],
+        scroll: 'keep',
+        animation: 'zoom-in',
+        events: {
+          settingsUpdated: (barData) => {
+            this.barData = { ...this.barData, ...barData }
+          },
+        },
+        props: {
+          initBarData: this.barData,
+          initSection: initialSection,
+        },
+      })
+    },
 
   },
 
@@ -290,16 +334,23 @@ export default {
 <template>
   <div v-if="!isLoading" class="out-container">
     <!-- NavBar Start -->
-    <TopBar v-animate-css="topBarAni" :init-bar-data="barData" @showSideBar="showSideBar" />
+    <TopBar v-if="showTopBar" v-animate-css="topBarAni" :init-bar-data="barData" @showSideBar="showSideBar" />
     <!-- NavBar End -->
 
     <!-- Content Start -->
-    <div class="contents  pt-55 contextmenu-canvas" @contextmenu.prevent="openHomeContaxtMenu">
+    <div
+      class="contents contextmenu-canvas"
+      :class="{ 'pt-55': showTopBar, 'no-top-bar': !showTopBar }"
+      @contextmenu.prevent="openHomeContaxtMenu"
+    >
       <div class="container">
-        <div class="columns is-variable is-2">
-          <div class="column is-one-quarter slider-content">
+        <div
+          class="columns is-variable is-2"
+          :class="{ 'custom4-no-widgets': !shouldShowSidebarColumn }"
+        >
+          <div v-show="shouldShowSidebarColumn" class="column is-one-quarter slider-content">
             <!-- SideBar Start -->
-            <SideBar v-if="!hardwareInfoLoading" />
+            <SideBar v-if="!hardwareInfoLoading" @widgetsStateChange="handleWidgetsStateChange" />
             <!-- SideBar End -->
           </div>
           <div :class="{ open: sidebarOpen }" class="column is-three-quarters main-content">
@@ -366,6 +417,14 @@ export default {
     height: calc(100% - 7rem);
 }
 
+.contents.no-top-bar {
+    height: 100%;
+}
+
+.contents.no-top-bar .container {
+    padding-top: 2rem;
+}
+
 .main-content {
     z-index: 10;
 
@@ -396,6 +455,17 @@ export default {
     min-width: 18rem;
     position: relative;
     // height: calc(100vh - 6rem);
+}
+
+.columns.custom4-no-widgets {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.columns.custom4-no-widgets > .main-content {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 100%;
 }
 
 @media screen and (max-width: 480px) {
@@ -445,7 +515,8 @@ export default {
 <style lang="scss">
 body.theme-custom1,
 body.theme-custom2,
-body.theme-custom3 {
+body.theme-custom3,
+body.theme-custom4 {
     .blur-background {
         background-color: rgb(6 7 11 / 86%);
     }
@@ -469,7 +540,8 @@ body.theme-custom3 {
 }
 
 body.theme-custom2,
-body.theme-custom3 {
+body.theme-custom3,
+body.theme-custom4 {
     .search-bar input.input.is-medium {
         background: #010101a8;
     }
@@ -490,7 +562,8 @@ body.theme-custom3 {
     }
 }
 
-body.theme-custom3 {
+body.theme-custom3,
+body.theme-custom4 {
     .side-bar {
         .clock,
         .disk,

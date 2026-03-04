@@ -5,6 +5,7 @@ import find from 'lodash/find'
 import isEqual from 'lodash/isEqual'
 import vueCustomScrollbar from 'vue-custom-scrollbar'
 import Settings from '@/components/widgets/Settings.vue'
+import events from '@/events/events'
 import 'vue-custom-scrollbar/dist/vueScrollbar.css'
 
 const widgetsComponents = require.context(
@@ -45,15 +46,29 @@ export default {
         })
         return obj
       })
-      return newArray
+      return newArray.filter(Boolean)
     },
     sidebarOpen() {
       return this.$store.state.sidebarOpen
+    },
+    isCustom4Theme() {
+      return this.$store.state.themeMode === 'custom4'
     },
     showWidgets() {
       return this.widgetsSettings.filter((item) => {
         return item.show
       })
+    },
+  },
+  watch: {
+    activeApps: {
+      handler() {
+        this.emitWidgetsState()
+      },
+      deep: true,
+    },
+    isCustom4Theme() {
+      this.emitWidgetsState()
     },
   },
   created() {
@@ -74,9 +89,20 @@ export default {
     this.getConfig()
 
     window.addEventListener('resize', this.handleResize)
+    this.$EventBus.$on(events.WIDGETS_CONFIG_UPDATED, this.getConfig)
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.handleResize)
+    this.$EventBus.$off(events.WIDGETS_CONFIG_UPDATED, this.getConfig)
   },
 
   methods: {
+    emitWidgetsState() {
+      this.$emit('widgetsStateChange', {
+        hasVisibleWidgets: this.activeApps.length > 0,
+        themeMode: this.$store.state.themeMode,
+      })
+    },
     /**
      * @description: Get Widgets Configs
      * @return {*} void
@@ -144,12 +170,10 @@ export default {
         }
       })
     },
-
     handleChange(data) {
       this.widgetsSettings = data
       this.saveData(this.widgetsSettings)
     },
-
     handleResize() {
       const ww = window.innerWidth
       if (this.isLoading)
@@ -172,7 +196,12 @@ export default {
         <component :is="item.app" :class="{ 'last-block': index === activeApps.length - 1 }" />
       </div>
     </VueCustomScrollbar>
-    <Settings v-model="widgetsSettings" :class="{ 'mt-4': activeApps.length > 0 }" @change="handleChange" />
+    <Settings
+      v-if="!isCustom4Theme"
+      v-model="widgetsSettings"
+      :class="{ 'mt-4': activeApps.length > 0 }"
+      @change="handleChange"
+    />
   </div>
 </template>
 
@@ -202,7 +231,7 @@ export default {
     position: relative;
     padding: 0 16px 0 0;
     margin-right: -16px;
-    max-height: calc(100% - 7.5rem);
+    max-height: calc(100%);
     overflow-x: inherit !important;
     overflow-y: hidden !important;
 
