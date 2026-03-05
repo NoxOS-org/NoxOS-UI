@@ -9,7 +9,7 @@ const widgetsComponents = require.context(
   /.vue$/,
 )
 
-const widgetsConfig = 'widgets_config'
+const defaultWidgetsConfig = 'widgets_config'
 
 export default {
   name: 'WidgetsPanel',
@@ -24,6 +24,21 @@ export default {
   computed: {
     enabledCount() {
       return this.widgetsSettings.filter(item => item.show).length
+    },
+    widgetsConfigKey() {
+      switch (this.$store.state.themeMode) {
+        case 'custom4':
+          return 'widgets_config_custom4'
+        case 'custom5':
+          return 'widgets_config_custom5'
+        default:
+          return defaultWidgetsConfig
+      }
+    },
+  },
+  watch: {
+    widgetsConfigKey() {
+      this.getConfig()
     },
   },
   created() {
@@ -54,11 +69,19 @@ export default {
       const initData = this.getInitData()
       this.isLoading = true
       try {
-        const res = await this.$api.users.getCustomStorage(widgetsConfig)
+        const res = await this.$api.users.getCustomStorage(this.widgetsConfigKey)
         if (res.status === 200) {
           if (res.data === '') {
-            this.widgetsSettings = initData
-            await this.saveData(initData, false)
+            let nextData = initData
+            if (this.$store.state.themeMode === 'custom5') {
+              const custom4Res = await this.$api.users.getCustomStorage('widgets_config_custom4')
+              const custom4Data = Array.isArray(custom4Res?.data?.data) ? custom4Res.data.data : []
+              if (custom4Data.length > 0) {
+                nextData = custom4Data
+              }
+            }
+            this.widgetsSettings = nextData
+            await this.saveData(nextData, false)
           }
           else {
             const remoteData = Array.isArray(res.data.data) ? res.data.data : []
@@ -89,7 +112,7 @@ export default {
     async saveData(data, notify = true) {
       this.isSaving = true
       try {
-        const res = await this.$api.users.setCustomStorage(widgetsConfig, data)
+        const res = await this.$api.users.setCustomStorage(this.widgetsConfigKey, data)
         if (res.data.success === 200) {
           this.widgetsSettings = res.data.data
           if (notify) {

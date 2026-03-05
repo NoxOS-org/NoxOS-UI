@@ -56,16 +56,16 @@ export default {
       return this.$store.state.themeMode
     },
     showTopBar() {
-      return !['custom3', 'custom4'].includes(this.themeMode)
+      return !['custom3', 'custom4', 'custom5'].includes(this.themeMode)
     },
     shouldShowSidebarColumn() {
-      return this.themeMode !== 'custom4' || this.hasVisibleCustom4Widgets
+      return !['custom4', 'custom5'].includes(this.themeMode) || this.hasVisibleCustom4Widgets
     },
   },
   watch: {
     themeMode() {
       this.updateThemeClass()
-      if (this.themeMode !== 'custom4') {
+      if (!['custom4', 'custom5'].includes(this.themeMode)) {
         this.hasVisibleCustom4Widgets = true
       }
     },
@@ -111,6 +111,7 @@ export default {
       document.body.classList.toggle('theme-custom2', this.themeMode === 'custom2')
       document.body.classList.toggle('theme-custom3', this.themeMode === 'custom3')
       document.body.classList.toggle('theme-custom4', this.themeMode === 'custom4')
+      document.body.classList.toggle('theme-custom5', this.themeMode === 'custom5')
       document.body.classList.toggle('theme-solid-dark', this.themeMode === 'solid-dark')
     },
     clearThemeClass() {
@@ -121,6 +122,7 @@ export default {
       document.body.classList.remove('theme-custom2')
       document.body.classList.remove('theme-custom3')
       document.body.classList.remove('theme-custom4')
+      document.body.classList.remove('theme-custom5')
       document.body.classList.remove('theme-solid-dark')
     },
 
@@ -180,7 +182,7 @@ export default {
       console.log('showSidebar')
     },
     handleWidgetsStateChange({ hasVisibleWidgets, themeMode }) {
-      if (themeMode === 'custom4') {
+      if (['custom4', 'custom5'].includes(themeMode)) {
         this.hasVisibleCustom4Widgets = hasVisibleWidgets
         return
       }
@@ -516,7 +518,8 @@ export default {
 body.theme-custom1,
 body.theme-custom2,
 body.theme-custom3,
-body.theme-custom4 {
+body.theme-custom4,
+body.theme-custom5 {
     .blur-background {
         background-color: rgb(6 7 11 / 86%);
     }
@@ -541,7 +544,8 @@ body.theme-custom4 {
 
 body.theme-custom2,
 body.theme-custom3,
-body.theme-custom4 {
+body.theme-custom4,
+body.theme-custom5 {
     .search-bar input.input.is-medium {
         background: #010101a8;
     }
@@ -563,7 +567,8 @@ body.theme-custom4 {
 }
 
 body.theme-custom3,
-body.theme-custom4 {
+body.theme-custom4,
+body.theme-custom5 {
     .side-bar {
         .clock,
         .disk,

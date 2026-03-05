@@ -34,49 +34,70 @@
 
 		<!-- App List Start -->
 		<template v-if="isCustom3Theme">
-			<draggable
-				v-model="layoutItems"
-				:draggable="draggable"
-				:move="handleCustom3Move"
-				class="app-list contextmenu-canvas"
-				tag="div"
-				v-bind="custom3DragOptions"
-				@end="onCustom3SortEnd"
-				@start="drag = true"
+			<div
+				class="app-pages"
+				@wheel="onAppListWheel"
 			>
-				<template v-if="!isLoading">
-					<div
-						v-for="item in layoutItems"
-						:id="getCustom3ItemId(item)"
-						:key="getCustom3ItemKey(item)"
-						class="handle"
-					>
-						<app-folder-card
-							v-if="isFolderItem(item)"
-							:active="activeFolderId === item.id"
-							:allow-delete="!isStaticLegacyFolder(item)"
-							:allow-rename="!isStaticLegacyFolder(item)"
-							:item="item"
-							@open="toggleFolder(item.id)"
-							@rename="promptRenameFolder(item.id)"
-							@delete="deleteFolder(item.id)"
-						/>
-						<app-card
-							v-else
-							:item="item"
-							@configApp="showConfigPanel"
-							@importApp="showContainerPanel"
-							@updateState="getList"
-						></app-card>
-					</div>
-				</template>
-				<template v-else>
-					<div v-for="index in skCount" :id="'app-' + index" :key="'app-' + index" class="handle">
-						<app-card-skeleton :index="index"></app-card-skeleton>
-					</div>
-				</template>
-			</draggable>
-
+				<draggable
+					v-model="displayedLayoutItems"
+					:draggable="draggable"
+					:move="handleCustom3Move"
+					class="app-list contextmenu-canvas"
+					tag="div"
+					v-bind="custom3DragOptions"
+					@end="onCustom3SortEnd"
+					@start="drag = true"
+				>
+					<template v-if="!isLoading">
+						<div
+							v-for="item in displayedLayoutItems"
+							:id="getCustom3ItemId(item)"
+							:key="getCustom3ItemKey(item)"
+							class="handle"
+						>
+							<app-folder-card
+								v-if="isFolderItem(item)"
+								:active="activeFolderId === item.id"
+								:allow-delete="!isStaticLegacyFolder(item)"
+								:allow-rename="!isStaticLegacyFolder(item)"
+								:item="item"
+								@open="toggleFolder(item.id)"
+								@rename="promptRenameFolder(item.id)"
+								@delete="deleteFolder(item.id)"
+							/>
+							<app-card
+								v-else
+								:item="item"
+								@configApp="showConfigPanel"
+								@importApp="showContainerPanel"
+								@updateState="getList"
+							></app-card>
+						</div>
+					</template>
+					<template v-else>
+						<div v-for="index in skCount" :id="'app-' + index" :key="'app-' + index" class="handle">
+							<app-card-skeleton :index="index"></app-card-skeleton>
+						</div>
+					</template>
+				</draggable>
+				<div
+					v-if="isCustom4Theme && totalLayoutPages > 1 && !isLoading"
+					class="app-page-dots"
+					role="tablist"
+					aria-label="App pages"
+				>
+					<button
+						v-for="pageIndex in totalLayoutPages"
+						:key="'page-dot-' + (pageIndex - 1)"
+						class="app-page-dot"
+						:class="{ active: currentAppPage === pageIndex - 1 }"
+						:aria-label="`Go to page ${pageIndex}`"
+						:aria-current="currentAppPage === pageIndex - 1 ? 'page' : null"
+						type="button"
+						@click="goToPage(pageIndex - 1)"
+					></button>
+				</div>
+			</div>
 			<div class="custom3-dock-wrap">
 				<div class="custom3-dock-shell">
 					<app-dock-item
@@ -206,7 +227,7 @@
 				<div v-for="index in skCount" :id="'app-' + index" :key="'app-' + index" class="handle">
 					<app-card-skeleton :index="index"></app-card-skeleton>
 				</div>
-			</template>
+				</template>
 			<!-- App Icon Card End -->
 			<!-- <b-loading slot="footer" v-model="isLoading" :is-full-page="false"></b-loading> -->
 		</draggable>
@@ -305,6 +326,7 @@ const builtInApplications = [
 const orderConfig = 'app_order'
 const custom3LayoutConfig = 'app_layout_custom3'
 const custom4LayoutConfig = 'app_layout_custom4'
+const custom5LayoutConfig = 'app_layout_custom5'
 const staticLegacyFolderId = 'static-legacy-folder'
 
 export default {
@@ -331,6 +353,9 @@ export default {
 			dockItems: [],
 			activeFolderId: '',
 			pendingCustom3DropAction: null,
+			appsPerPage: 28,
+			currentAppPage: 0,
+			lastPageSwitchTs: 0,
 		}
 	},
 	components: {
@@ -373,16 +398,26 @@ export default {
 			return this.$store.state.legacyAppsSwitch
 		},
 		showLegacyFolderAsStaticGroup () {
-			return this.$store.state.themeMode === 'custom4'
+			return ['custom4', 'custom5'].includes(this.$store.state.themeMode)
 		},
 		isCustom2Theme () {
-			return ['custom2', 'custom3', 'custom4'].includes(this.$store.state.themeMode)
+			return ['custom2', 'custom3', 'custom4', 'custom5'].includes(this.$store.state.themeMode)
 		},
 		isCustom3Theme () {
-			return ['custom3', 'custom4'].includes(this.$store.state.themeMode)
+			return ['custom3', 'custom4', 'custom5'].includes(this.$store.state.themeMode)
+		},
+		isCustom4Theme () {
+			return ['custom4', 'custom5'].includes(this.$store.state.themeMode)
 		},
 		customThemeLayoutConfig () {
-			return this.$store.state.themeMode === 'custom4' ? custom4LayoutConfig : custom3LayoutConfig
+			switch (this.$store.state.themeMode) {
+				case 'custom4':
+					return custom4LayoutConfig
+				case 'custom5':
+					return custom5LayoutConfig
+				default:
+					return custom3LayoutConfig
+			}
 		},
 		homeDockItem () {
 			return {
@@ -410,7 +445,30 @@ export default {
 				children: this.oldAppList,
 				isStaticLegacy: true,
 			}
-		}
+		},
+		totalLayoutPages () {
+			if (!this.isCustom4Theme) {
+				return 1
+			}
+			return Math.max(1, Math.ceil(this.layoutItems.length / this.appsPerPage))
+		},
+		displayedLayoutItems: {
+			get () {
+				if (!this.isCustom4Theme) {
+					return this.layoutItems
+				}
+				const start = this.currentAppPage * this.appsPerPage
+				return this.layoutItems.slice(start, start + this.appsPerPage)
+			},
+			set (nextPageList = []) {
+				if (!this.isCustom4Theme) {
+					this.layoutItems = nextPageList
+					return
+				}
+				const start = this.currentAppPage * this.appsPerPage
+				this.layoutItems.splice(start, nextPageList.length, ...nextPageList)
+			}
+		},
 	},
 	created () {
 		this.getList()
@@ -437,16 +495,21 @@ export default {
 		isCustom3Theme () {
 			this.syncStaticLegacyFolder()
 		},
+		totalLayoutPages () {
+			this.ensureValidPageIndex()
+		},
 	},
 	beforeDestroy () {
 		this.$EventBus.$off(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING)
 		window.removeEventListener('resize', this.getSkCount)
 		window.removeEventListener('keydown', this.onKeydown)
+		window.removeEventListener('wheel', this.onWindowWheel, { passive: false })
 		clearInterval(this.ListRefreshTimer)
 	},
 	mounted () {
 		window.addEventListener('resize', this.getSkCount)
 		window.addEventListener('keydown', this.onKeydown)
+		window.addEventListener('wheel', this.onWindowWheel, { passive: false })
 		this.getSkCount()
 	},
 	methods: {
@@ -454,6 +517,56 @@ export default {
 			if (e.key === 'Escape' && this.activeFolderId) {
 				this.activeFolderId = ''
 			}
+		},
+		ensureValidPageIndex () {
+			const maxPage = Math.max(this.totalLayoutPages - 1, 0)
+			if (this.currentAppPage > maxPage) {
+				this.currentAppPage = maxPage
+			}
+		},
+		switchPage (direction) {
+			if (!this.isCustom4Theme || this.totalLayoutPages <= 1) {
+				return
+			}
+			const next = this.currentAppPage + direction
+			const maxPage = this.totalLayoutPages - 1
+			this.currentAppPage = Math.min(Math.max(next, 0), maxPage)
+		},
+		goToPage (pageIndex) {
+			if (!this.isCustom4Theme || this.totalLayoutPages <= 1) {
+				return
+			}
+			const maxPage = this.totalLayoutPages - 1
+			this.currentAppPage = Math.min(Math.max(pageIndex, 0), maxPage)
+		},
+		onAppListWheel (event) {
+			if (!this.isCustom4Theme || this.totalLayoutPages <= 1) {
+				return
+			}
+			event.preventDefault()
+			const now = Date.now()
+			if (now - this.lastPageSwitchTs < 250) {
+				return
+			}
+			if (event.deltaY > 0) {
+				this.switchPage(1)
+				this.lastPageSwitchTs = now
+			} else if (event.deltaY < 0) {
+				this.switchPage(-1)
+				this.lastPageSwitchTs = now
+			}
+		},
+		onWindowWheel (event) {
+			if (!this.isCustom4Theme || this.totalLayoutPages <= 1 || this.activeFolderId) {
+				return
+			}
+			const homeSection = typeof event.target?.closest === 'function'
+				? event.target.closest('.home-section')
+				: null
+			if (!homeSection) {
+				return
+			}
+			this.onAppListWheel(event)
 		},
 		isMobile () {
 			const userAgent = navigator.userAgent
@@ -526,6 +639,7 @@ export default {
 				this.appList = sortedAppList
 				if (this.isCustom3Theme) {
 					await this.buildCustom3Layout(sortedAppList)
+					this.ensureValidPageIndex()
 				}
 				if (!isEqual(lateSortList, sortedList)) {
 					this.saveSortData()
@@ -867,6 +981,27 @@ export default {
 					main: [],
 					dock: [],
 				}))
+			if (this.$store.state.themeMode === 'custom5' && savedConfig.main.length === 0 && savedConfig.dock.length === 0) {
+				savedConfig = await this.$api.users
+					.getCustomStorage(custom4LayoutConfig)
+					.then((res) => {
+						const layout = res?.data?.data?.data
+						if (Array.isArray(layout)) {
+							return {
+								main: layout,
+								dock: [],
+							}
+						}
+						return {
+							main: Array.isArray(layout?.main) ? layout.main : [],
+							dock: Array.isArray(layout?.dock) ? layout.dock : [],
+						}
+					})
+					.catch(() => ({
+						main: [],
+						dock: [],
+					}))
+			}
 			if (this.$store.state.themeMode === 'custom4' && savedConfig.main.length === 0 && savedConfig.dock.length === 0) {
 				savedConfig = await this.$api.users
 					.getCustomStorage(custom3LayoutConfig)
@@ -1191,8 +1326,17 @@ export default {
 		scrollToNewApp () {
 			// business :: scroll to last position
 			let name = last(this.newAppIds)
+			if (this.isCustom4Theme) {
+				const itemIndex = this.layoutItems.findIndex(item => !this.isFolderItem(item) && item.name === name)
+				if (itemIndex > -1) {
+					this.currentAppPage = Math.floor(itemIndex / this.appsPerPage)
+				}
+			}
 			let showEl = document.getElementById('app-' + name)
-			showEl?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+			this.$nextTick(() => {
+				showEl = document.getElementById('app-' + name)
+				showEl?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+			})
 		},
 
 		messageBusToast (message, type) {
@@ -1284,7 +1428,8 @@ export default {
 
 body.theme-custom2,
 body.theme-custom3,
-body.theme-custom4 {
+body.theme-custom4,
+body.theme-custom5 {
 	.home-section .title-bar {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -1339,6 +1484,43 @@ body.theme-custom4 {
 </style>
 
 <style lang="scss" scoped>
+.app-pages {
+	position: relative;
+	overflow: hidden;
+}
+
+.app-page-dots {
+	position: fixed;
+	left: 50%;
+	bottom: 7rem;
+	z-index: 14;
+	transform: translateX(-50%);
+	display: flex;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+.app-page-dot {
+	width: 0.55rem;
+	height: 0.55rem;
+	border: 0;
+	padding: 0;
+	border-radius: 999px;
+	cursor: pointer;
+	background: rgba(255, 255, 255, 0.28);
+	transition: transform 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.app-page-dot:hover,
+.app-page-dot:focus-visible {
+	background: rgba(255, 255, 255, 0.52);
+}
+
+.app-page-dot.active {
+	background: rgba(255, 255, 255, 0.92);
+	transform: scale(1.12);
+}
+
 .app-list {
 	position: relative;
 	display: grid;
@@ -1501,6 +1683,10 @@ body.theme-custom4 {
 }
 
 @media screen and (max-width: 768px) {
+	.app-page-dots {
+		bottom: 5.35rem;
+	}
+
 	.folder-modal {
 		padding: 1rem;
 		border-radius: 1.25rem;

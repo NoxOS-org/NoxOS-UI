@@ -14,7 +14,7 @@ const widgetsComponents = require.context(
   /.vue$/,
 )
 
-const widgetsConfig = 'widgets_config'
+const defaultWidgetsConfig = 'widgets_config'
 
 export default {
   name: 'SideBar',
@@ -52,7 +52,17 @@ export default {
       return this.$store.state.sidebarOpen
     },
     isCustom4Theme() {
-      return this.$store.state.themeMode === 'custom4'
+      return ['custom4', 'custom5'].includes(this.$store.state.themeMode)
+    },
+    widgetsConfigKey() {
+      switch (this.$store.state.themeMode) {
+        case 'custom4':
+          return 'widgets_config_custom4'
+        case 'custom5':
+          return 'widgets_config_custom5'
+        default:
+          return defaultWidgetsConfig
+      }
     },
     showWidgets() {
       return this.widgetsSettings.filter((item) => {
@@ -69,6 +79,9 @@ export default {
     },
     isCustom4Theme() {
       this.emitWidgetsState()
+    },
+    widgetsConfigKey() {
+      this.getConfig()
     },
   },
   created() {
@@ -109,9 +122,25 @@ export default {
      */
     getConfig() {
       const initData = this.getInitData()
-      this.$api.users.getCustomStorage(widgetsConfig).then((res) => {
+      this.$api.users.getCustomStorage(this.widgetsConfigKey).then((res) => {
         if (res.status === 200) {
           if (res.data === '') {
+            if (this.$store.state.themeMode === 'custom5') {
+              this.$api.users.getCustomStorage('widgets_config_custom4').then((custom4Res) => {
+                const custom4Data = Array.isArray(custom4Res?.data?.data) ? custom4Res.data.data : []
+                const nextData = custom4Data.length > 0 ? custom4Data : initData
+                this.saveData(nextData)
+                this.widgetsSettings = nextData
+                this.isLoading = false
+                this.handleResize()
+              }).catch(() => {
+                this.saveData(initData)
+                this.widgetsSettings = initData
+                this.isLoading = false
+                this.handleResize()
+              })
+              return
+            }
             this.saveData(initData)
             this.widgetsSettings = initData
             this.isLoading = false
@@ -164,7 +193,7 @@ export default {
      * @return {*} void
      */
     saveData(data) {
-      this.$api.users.setCustomStorage(widgetsConfig, data).then((res) => {
+      this.$api.users.setCustomStorage(this.widgetsConfigKey, data).then((res) => {
         if (res.data.success === 200) {
           this.widgetsSettings = res.data.data
         }

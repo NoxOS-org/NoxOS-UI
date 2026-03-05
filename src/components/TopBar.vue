@@ -73,6 +73,7 @@ export default {
         { value: 'custom2', name: 'Custom2' },
         { value: 'custom3', name: 'Custom3' },
         { value: 'custom4', name: 'Custom4' },
+        { value: 'custom5', name: 'Custom5' },
         { value: 'solid-dark', name: 'Solid Dark' },
       ],
       restart: 'Restart',
@@ -87,7 +88,7 @@ export default {
       return this.$store.state.sidebarOpen ? 'close-outline' : 'menu-outline'
     },
     isCustom2Theme() {
-      return ['custom2', 'custom3', 'custom4'].includes(this.$store.state.themeMode)
+      return ['custom2', 'custom3', 'custom4', 'custom5'].includes(this.$store.state.themeMode)
     },
     sidebarIconLabel() {
       return this.$store.state.sidebarOpen ? 'Hide Sidebar' : 'Show SideBar'
@@ -1255,7 +1256,8 @@ export default {
 
 body.theme-custom2,
 body.theme-custom3,
-body.theme-custom4 {
+body.theme-custom4,
+body.theme-custom5 {
 	.top-bar {
 		background:
 			linear-gradient(180deg, rgba(6, 7, 11, 0.94), rgba(6, 7, 11, 0.72));

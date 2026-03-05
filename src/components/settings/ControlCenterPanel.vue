@@ -72,6 +72,7 @@ export default {
         { value: 'custom2', name: 'Custom2' },
         { value: 'custom3', name: 'Custom3' },
         { value: 'custom4', name: 'Custom4' },
+        { value: 'custom5', name: 'Custom5' },
         { value: 'solid-dark', name: 'Solid Dark' },
       ],
       restart: 'Restart',
@@ -83,7 +84,7 @@ export default {
   },
   computed: {
     isCustom4Theme() {
-      return this.barData.theme_mode === 'custom4'
+      return ['custom4', 'custom5'].includes(this.barData.theme_mode)
     },
     currentThemeLabel() {
       return this.themeModes.find(theme => theme.value === this.barData.theme_mode)?.name || 'Original'
@@ -187,7 +188,7 @@ export default {
           return
         }
         this.$store.commit('SET_THEME_MODE', val)
-        if (val !== 'custom4' && this.activeSection === 'widgets') {
+        if (!['custom4', 'custom5'].includes(val) && this.activeSection === 'widgets') {
           this.activeSection = 'settings'
         }
         this.persistData()
