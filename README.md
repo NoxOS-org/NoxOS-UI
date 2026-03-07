@@ -1,49 +1,65 @@
-[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
-[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=bugs)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
-[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
-[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
-[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
+# NoxOS-UI
 
-# How to develop this project
+[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=Nox-OS_NoxOS-UI&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=Nox-OS_NoxOS-UI)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=Nox-OS_NoxOS-UI&metric=bugs)](https://sonarcloud.io/summary/new_code?id=Nox-OS_NoxOS-UI)
+[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=Nox-OS_NoxOS-UI&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=Nox-OS_NoxOS-UI)
+[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=Nox-OS_NoxOS-UI&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=Nox-OS_NoxOS-UI)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=Nox-OS_NoxOS-UI&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=Nox-OS_NoxOS-UI)
 
-## Prerequisites
-1. Node 18 ([installation instructions](https://github.com/nvm-sh/nvm?tab=readme-ov-file#usage))
-2. pnpm@9.0.6 ([installation instructions](https://pnpm.io/installation))
+The web interface for NoxOS — a clean, intuitive dashboard for managing your personal cloud.
 
-## Environment variables
-If you want to connect dev UI version to your local CasaOS server, you will need to set up a couple of env variables:
-1. Copy `.env.dev` to `.env.dev.local` (this file is git-ignored)
-2. Set `VUE_APP_DEV_IP` to IP address of your local CasaOS server
+## Overview
 
-## Set up dev server
+NoxOS-UI is the front-end for the NoxOS platform. It provides:
+
+- App installation and management via the NoxOS AppStore
+- File and storage management
+- System resource monitoring
+- User and settings management
+
+Built with Vue.js and communicates with NoxOS services through the NoxOS-Gateway API.
+
+## Development
+
+### Prerequisites
+
+- Node 18+ ([nvm install guide](https://github.com/nvm-sh/nvm?tab=readme-ov-file#usage))
+- pnpm 9.0.6+ ([pnpm install guide](https://pnpm.io/installation))
+
+### Environment Setup
+
+To connect the dev UI to a local NoxOS server:
+
+1. Copy `.env.dev` to `.env.dev.local` (git-ignored)
+2. Set `VUE_APP_DEV_IP` to the IP address of your NoxOS server
+
+### Run Dev Server
+
 ```shell
-# install dependencies
 pnpm install
-
-# build
-pnpm dev 
+pnpm dev
 ```
 
-# How to build this project
+## Build
 
 ```shell
-# install dependencies
 pnpm install
-
-# build
-pnpm build 
+pnpm build
 ```
 
-# How to test this project
+## Test
 
 ```shell
 pnpm test
 ```
 
-# How to contribute to this project
+## Contributing
 
-CasaOS is a community-driven open source project and the people involved are CasaOS users. That means CasaOS will always
-need contributions from community members just like you!
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
-- See <https://wiki.casaos.io/en/contribute> for ways of contribution to CasaOS
-- See <https://wiki.casaos.io/en/contribute/development> if you want to be involved in code contribution specificially
+- [NoxOS GitHub](https://github.com/Nox-OS)
+- [Open an issue](https://github.com/Nox-OS/NoxOS-UI/issues)
+
+## License
+
+[Apache 2.0](LICENSE)
