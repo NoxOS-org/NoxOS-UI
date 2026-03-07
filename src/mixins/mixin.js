@@ -343,13 +343,21 @@ export const mixin = {
 					const resData = res.data.data
 					let wallpaperData = {
 						path: "SERVER_URL" + resData.online_path + "&time=" + new Date().getTime(),
-						from: "Files"
+						from: "Files",
+						overlayColor: this.$store.state.wallpaperObject.overlayColor || '#000000',
+						overlayOpacity: Number.isFinite(Number(this.$store.state.wallpaperObject.overlayOpacity))
+							? Number(this.$store.state.wallpaperObject.overlayOpacity)
+							: 0
 					}
 					this.$api.users.setCustomStorage(wallpaperConfig, wallpaperData).then(res => {
 						if (res.data.success === 200) {
 							this.$store.commit('SET_WALLPAPER', {
 								path: res.data.data.path,
-								from: res.data.data.from
+								from: res.data.data.from,
+								overlayColor: res.data.data.overlayColor || '#000000',
+								overlayOpacity: Number.isFinite(Number(res.data.data.overlayOpacity))
+									? Number(res.data.data.overlayOpacity)
+									: 0
 							})
 							this.$buefy.toast.open({
 								message: this.$t('Set wallpaper successfully.'),

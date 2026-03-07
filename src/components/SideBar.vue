@@ -5,6 +5,7 @@ import find from 'lodash/find'
 import isEqual from 'lodash/isEqual'
 import vueCustomScrollbar from 'vue-custom-scrollbar'
 import Settings from '@/components/widgets/Settings.vue'
+import events from '@/events/events'
 import 'vue-custom-scrollbar/dist/vueScrollbar.css'
 
 const widgetsComponents = require.context(
@@ -13,7 +14,7 @@ const widgetsComponents = require.context(
   /.vue$/,
 )
 
-const widgetsConfig = 'widgets_config'
+const defaultWidgetsConfig = 'widgets_config'
 
 export default {
   name: 'SideBar',
@@ -45,15 +46,42 @@ export default {
         })
         return obj
       })
-      return newArray
+      return newArray.filter(Boolean)
     },
     sidebarOpen() {
       return this.$store.state.sidebarOpen
+    },
+    isCustom4Theme() {
+      return ['custom4', 'custom5'].includes(this.$store.state.themeMode)
+    },
+    widgetsConfigKey() {
+      switch (this.$store.state.themeMode) {
+        case 'custom4':
+          return 'widgets_config_custom4'
+        case 'custom5':
+          return 'widgets_config_custom5'
+        default:
+          return defaultWidgetsConfig
+      }
     },
     showWidgets() {
       return this.widgetsSettings.filter((item) => {
         return item.show
       })
+    },
+  },
+  watch: {
+    activeApps: {
+      handler() {
+        this.emitWidgetsState()
+      },
+      deep: true,
+    },
+    isCustom4Theme() {
+      this.emitWidgetsState()
+    },
+    widgetsConfigKey() {
+      this.getConfig()
     },
   },
   created() {
@@ -74,18 +102,45 @@ export default {
     this.getConfig()
 
     window.addEventListener('resize', this.handleResize)
+    this.$EventBus.$on(events.WIDGETS_CONFIG_UPDATED, this.getConfig)
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.handleResize)
+    this.$EventBus.$off(events.WIDGETS_CONFIG_UPDATED, this.getConfig)
   },
 
   methods: {
+    emitWidgetsState() {
+      this.$emit('widgetsStateChange', {
+        hasVisibleWidgets: this.activeApps.length > 0,
+        themeMode: this.$store.state.themeMode,
+      })
+    },
     /**
      * @description: Get Widgets Configs
      * @return {*} void
      */
     getConfig() {
       const initData = this.getInitData()
-      this.$api.users.getCustomStorage(widgetsConfig).then((res) => {
+      this.$api.users.getCustomStorage(this.widgetsConfigKey).then((res) => {
         if (res.status === 200) {
           if (res.data === '') {
+            if (this.$store.state.themeMode === 'custom5') {
+              this.$api.users.getCustomStorage('widgets_config_custom4').then((custom4Res) => {
+                const custom4Data = Array.isArray(custom4Res?.data?.data) ? custom4Res.data.data : []
+                const nextData = custom4Data.length > 0 ? custom4Data : initData
+                this.saveData(nextData)
+                this.widgetsSettings = nextData
+                this.isLoading = false
+                this.handleResize()
+              }).catch(() => {
+                this.saveData(initData)
+                this.widgetsSettings = initData
+                this.isLoading = false
+                this.handleResize()
+              })
+              return
+            }
             this.saveData(initData)
             this.widgetsSettings = initData
             this.isLoading = false
@@ -138,18 +193,16 @@ export default {
      * @return {*} void
      */
     saveData(data) {
-      this.$api.users.setCustomStorage(widgetsConfig, data).then((res) => {
+      this.$api.users.setCustomStorage(this.widgetsConfigKey, data).then((res) => {
         if (res.data.success === 200) {
           this.widgetsSettings = res.data.data
         }
       })
     },
-
     handleChange(data) {
       this.widgetsSettings = data
       this.saveData(this.widgetsSettings)
     },
-
     handleResize() {
       const ww = window.innerWidth
       if (this.isLoading)
@@ -172,7 +225,12 @@ export default {
         <component :is="item.app" :class="{ 'last-block': index === activeApps.length - 1 }" />
       </div>
     </VueCustomScrollbar>
-    <Settings v-model="widgetsSettings" :class="{ 'mt-4': activeApps.length > 0 }" @change="handleChange" />
+    <Settings
+      v-if="!isCustom4Theme"
+      v-model="widgetsSettings"
+      :class="{ 'mt-4': activeApps.length > 0 }"
+      @change="handleChange"
+    />
   </div>
 </template>
 
@@ -202,7 +260,7 @@ export default {
     position: relative;
     padding: 0 16px 0 0;
     margin-right: -16px;
-    max-height: calc(100% - 7.5rem);
+    max-height: calc(100%);
     overflow-x: inherit !important;
     overflow-y: hidden !important;
 

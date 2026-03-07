@@ -35,13 +35,19 @@ const mutations = {
 
   SET_WALLPAPER(state, wallpaper) {
     localStorage.setItem('wallpaper', wallpaper.path)
-    state.wallpaperObject = wallpaper
+    state.wallpaperObject = {
+      overlayColor: '#000000',
+      overlayOpacity: 0,
+      ...wallpaper,
+    }
   },
 
   SET_DEFAULT_WALLPAPER(state) {
     state.wallpaperObject = {
       path: require('@/assets/background/wallpaper01.jpg'),
       from: 'Built-in', // Built-in, Upload, Files
+      overlayColor: '#000000',
+      overlayOpacity: 0,
     }
   },
 
@@ -61,12 +67,20 @@ const mutations = {
     state.existingAppsSwitch = val
   },
 
+  SET_LEGACY_APPS_SWITCH(state, val) {
+    state.legacyAppsSwitch = val
+  },
+
   SET_RECOMMEND_SWITCH(state, val) {
     state.recommendSwitch = val
   },
 
   SET_RSS_SWITCH(state, val) {
     state.rssSwitch = val
+  },
+
+  SET_THEME_MODE(state, val) {
+    state.themeMode = val
   },
 
   SET_HARDWARE_INFO(state, val) {

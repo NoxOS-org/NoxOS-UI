@@ -21,8 +21,10 @@ const state = {
   searchEngine: '',
   searchEngineSwitch: true,
   existingAppsSwitch: true,
+  legacyAppsSwitch: true,
   recommendSwitch: true,
   rssSwitch: false,
+  themeMode: 'original',
 
   siteLoading: true,
   needInitialization: false,
@@ -38,6 +40,8 @@ const state = {
   wallpaperObject: {
     path: require('@/assets/background/wallpaper01.jpg'),
     from: 'Built-in', // Built-in, Upload, Files
+    overlayColor: '#000000',
+    overlayOpacity: 0,
   },
 
   // Samba and nfs data

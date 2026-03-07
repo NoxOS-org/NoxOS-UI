@@ -140,6 +140,15 @@ export default {
         this.dropdownPosition = `is-${verticalPos}-${horizontalPos}`
       })
     },
+    openCardContextMenu(event) {
+      if (!this.$refs.dro || this.item.app_type === 'system' || this.isContainerApp || this.isUninstalling) {
+        return
+      }
+      this.handleDorpdownPosition(event)
+      this.$nextTick(() => {
+        this.$refs.dro.isActive = true
+      })
+    },
     /**
      * @description: Open app in new windows
      * @param {string} status App status
@@ -696,6 +705,7 @@ export default {
 <template>
   <div
     class="common-card is-flex is-align-items-center is-justify-content-center  app-card"
+    @contextmenu.prevent="openCardContextMenu"
     @mouseleave="hover = true" @mouseover="hover = true"
   >
     <!-- Action Button Start -->

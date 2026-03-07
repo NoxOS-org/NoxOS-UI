@@ -73,8 +73,17 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.fullScreen {
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+}
+
 .logs {
 	white-space: pre-wrap;
+	word-break: break-word;
+	overflow-wrap: anywhere;
 	color: #fff;
 	font-size: 13px;
 	font-family: 'Monaco', 'Consolas', monospace !important;
@@ -82,9 +91,16 @@ export default {
 	line-height: 1.5em;
 	overflow-y: auto;
 	overflow-x: hidden;
+	width: 100%;
+	max-width: 100%;
+	min-height: 0;
+	box-sizing: border-box;
 
 	>div {
 		outline: none;
+		max-width: 100%;
+		word-break: break-word;
+		overflow-wrap: anywhere;
 	}
 
 	&.fullheight {
@@ -92,7 +108,7 @@ export default {
 	}
 
 	&.sheight {
-		height: 35rem;
+		height: 100%;
 	}
 }
 </style>

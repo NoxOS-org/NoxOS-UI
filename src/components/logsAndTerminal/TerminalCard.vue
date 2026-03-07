@@ -218,10 +218,15 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.fullScreen {
+	width: 100%;
+	height: 100%;
+}
+
 #terminal {
 	width: 100%;
 	height: 100%;
-	min-height: 35rem;
+	min-height: 0;
 	font-size: 0.75rem;
 
 	.card {
@@ -233,6 +238,8 @@ export default {
 		&.card-shadow {
 			box-shadow: 0px 40px 80px rgba(115, 120, 128, 0.25) !important;
 			border-radius: 8px;
+			width: min(100%, 32rem);
+			margin: 0 auto;
 		}
 	}
 }
@@ -245,7 +252,7 @@ export default {
 	}
 
 	&.sheight {
-		height: 35rem;
+		height: 100%;
 	}
 }
 </style>
