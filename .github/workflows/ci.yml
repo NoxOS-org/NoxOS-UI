@@ -5,7 +5,7 @@ on:
 
 jobs:
     test:
-        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+        if: github.repository == 'NoxOS-org/NoxOS-UI'
         runs-on: ubuntu-latest
         strategy:
             matrix:
