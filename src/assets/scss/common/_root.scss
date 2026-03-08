@@ -1,0 +1,78 @@
+// Root Style
+
+:root,
+[data-theme="default"] {
+    --swiper-navigation-size: 24px !important;
+    --background: $main-background-color;
+
+    /* Default theme — dark frosted glass (original CasaOS look) */
+    --backdrop-bg: rgba(53, 54, 58, 0.4);
+    --backdrop-filter: blur(5px) saturate(180%);
+    --backdrop-shadow: rgb(255 255 255 / 12.5%) 0.5px 1px 1px 0px inset;
+}
+
+/* Dark theme — solid, more opaque, minimal blur */
+[data-theme="dark"] {
+    --backdrop-bg: rgba(18, 18, 20, 0.88);
+    --backdrop-filter: blur(2px) saturate(120%);
+    --backdrop-shadow: none;
+}
+
+/* Light theme — white frosted glass */
+[data-theme="light"] {
+    --backdrop-bg: rgba(255, 255, 255, 0.4);
+    --backdrop-filter: blur(16px) saturate(200%);
+    --backdrop-shadow: rgb(255 255 255 / 50%) 0.5px 1px 1px 0px inset;
+}
+
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+body,
+html {
+    overflow: hidden;
+    font-family: $family-sans-serif;
+}
+
+
+.button,
+.input,
+.textarea,
+.taginput .taginput-container.is-focusable,
+.select select,
+.file-cta,
+.file-name,
+.pagination-previous,
+.pagination-next,
+.pagination-link,
+.pagination-ellipsis {
+    &:focus {
+        box-shadow: none;
+    }
+}
+
+@font-face {
+	font-family: 'BrittiSans';
+	src: url('../fonts/britti-sans-regular.woff') format('woff');
+  }
+
+@media screen and (max-width: 1024px) {
+    .container {
+        margin: 0 1rem;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    .b-group {
+        align-items: initial !important;
+        display: block !important;
+        width: 5rem;
+        margin-left: 0.5rem;
+
+        .ml-2 {
+            margin-left: 0 !important;
+            margin-top: 0.5rem !important;
+        }
+    }
+}
