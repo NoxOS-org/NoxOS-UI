@@ -30,7 +30,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
+<<<<<<< ours
+<<<<<<< ours
+<<<<<<< ours
           node-version: ${{ matrix.node-version }}
+=======
+          node-version: 20
+>>>>>>> theirs
+=======
+          node-version: 20
+>>>>>>> theirs
+=======
+          node-version: 20
+>>>>>>> theirs
           cache: pnpm
 
       - name: Install dependencies
@@ -52,7 +64,10 @@ jobs:
         run: tar -zcvf linux-all-noxos-ui-${{ steps.version.outputs.VERSION }}.tar.gz build
 
       - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          draft: false
+          prerelease: false
           generate_release_notes: true
           files: ./linux-all-noxos-ui-${{ steps.version.outputs.VERSION }}.tar.gz
