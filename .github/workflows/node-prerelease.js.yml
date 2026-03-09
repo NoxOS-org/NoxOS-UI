@@ -59,7 +59,7 @@ jobs:
 
       - name: Get version
         id: get_version
-        run: echo ::set-output name=VERSION::${GITHUB_REF/refs\/tags\//}
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
 
       - name: "echo artifact"
         run: |
@@ -76,7 +76,7 @@ jobs:
 
       - run: pnpm build
       - run: |
-          tar -zcvf linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz build
+          tar -zcvf linux-all-noxos-ui-${{ steps.get_version.outputs.VERSION }}.tar.gz build
 
       - name: "Update release"
         uses: zhanghengxin/git-release-private@ice
@@ -86,15 +86,20 @@ jobs:
           gzip: false
           prerelease: true
           tag: ${{ steps.get_version.outputs.VERSION }}
-          files: ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+          files: ./linux-all-noxos-ui-${{ steps.get_version.outputs.VERSION }}.tar.gz
 
       - name: Upload to oss
+        if: ${{ secrets.OSS_KEY_ID != '' && secrets.OSS_KEY_SECRET != '' }}
         id: upload_to_oss
         uses: tvrcgo/upload-to-oss@master
         with:
           key-id: ${{ secrets.OSS_KEY_ID }}
           key-secret: ${{ secrets.OSS_KEY_SECRET }}
           region: oss-cn-shanghai
-          bucket: casaos
+          bucket: noxos
           assets: |
-            ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-UI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+            ./linux-all-noxos-ui-${{ steps.get_version.outputs.VERSION }}.tar.gz:/NoxOS-org/NoxOS-UI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-all-noxos-ui-${{ steps.get_version.outputs.VERSION }}.tar.gz
+
+      - name: Skip OSS upload notice
+        if: ${{ secrets.OSS_KEY_ID == '' || secrets.OSS_KEY_SECRET == '' }}
+        run: echo "OSS_KEY_ID/OSS_KEY_SECRET are not set, skipping OSS upload."
